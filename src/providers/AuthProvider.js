@@ -1,0 +1,86 @@
+import { jsx as _jsx } from "react/jsx-runtime";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { fetchCurrentAuthUser, signInWithEmail, signOutFromSupabase, signUpWithEmail, subscribeToAuthChanges, updatePreferredProfileMetadata } from '../services/authService';
+const AuthContext = createContext(null);
+const normalizeEmail = (email) => email.trim().toLowerCase();
+const MIN_PASSWORD_LENGTH = 8;
+const isValidEmail = (email) => /\S+@\S+\.\S+/.test(email);
+export const AuthProvider = ({ children }) => {
+    const [status, setStatus] = useState('loading');
+    const [currentUser, setCurrentUser] = useState(null);
+    useEffect(() => {
+        let isMounted = true;
+        const bootstrap = async () => {
+            try {
+                const user = await fetchCurrentAuthUser();
+                if (isMounted) {
+                    setCurrentUser(user);
+                }
+            }
+            catch (error) {
+                console.error('auth_bootstrap_failed', error);
+            }
+            finally {
+                if (isMounted) {
+                    setStatus('ready');
+                }
+            }
+        };
+        bootstrap();
+        const unsubscribe = subscribeToAuthChanges((user) => {
+            setCurrentUser(user);
+            setStatus('ready');
+        });
+        return () => {
+            isMounted = false;
+            unsubscribe();
+        };
+    }, []);
+    const signUp = useCallback(async (rawEmail, password) => {
+        const email = normalizeEmail(rawEmail);
+        if (!isValidEmail(email)) {
+            throw new Error('Please enter a valid email address.');
+        }
+        if (password.length < MIN_PASSWORD_LENGTH) {
+            throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
+        }
+        await signUpWithEmail(email, password);
+    }, []);
+    const signIn = useCallback(async (rawEmail, password) => {
+        const email = normalizeEmail(rawEmail);
+        if (!isValidEmail(email)) {
+            throw new Error('Please enter a valid email address.');
+        }
+        await signInWithEmail(email, password);
+    }, []);
+    const signOut = useCallback(() => {
+        signOutFromSupabase().catch((error) => {
+            console.error('sign_out_failed', error);
+        });
+    }, []);
+    const setPreferredProfileId = useCallback((profileId) => {
+        if (!currentUser)
+            return;
+        setCurrentUser((prev) => (prev ? { ...prev, preferredProfileId: profileId } : prev));
+        updatePreferredProfileMetadata(profileId).catch((error) => {
+            console.error('preferred_profile_update_failed', error);
+        });
+    }, [currentUser]);
+    const contextValue = useMemo(() => ({
+        status,
+        isAuthenticated: Boolean(currentUser),
+        currentUser,
+        signIn,
+        signUp,
+        signOut,
+        setPreferredProfileId
+    }), [currentUser, setPreferredProfileId, signIn, signUp, signOut, status]);
+    return _jsx(AuthContext.Provider, { value: contextValue, children: children });
+};
+export const useAuthContext = () => {
+    const context = useContext(AuthContext);
+    if (!context) {
+        throw new Error('useAuthContext must be used within AuthProvider');
+    }
+    return context;
+};

@@ -1,0 +1,71 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useEffect, useMemo, useState } from 'react';
+import { Switch } from '@headlessui/react';
+import { useAppState } from '../hooks';
+import { createId } from '../utils';
+import { ProfileManager } from '../components/ProfileManager';
+export const SettingsPage = () => {
+    const { state: { settings }, actions } = useAppState();
+    const [currency, setCurrency] = useState(settings.currency);
+    const [locale, setLocale] = useState(settings.locale);
+    const [theme, setTheme] = useState(settings.theme);
+    const [monthlyBudget, setMonthlyBudget] = useState(settings.monthlyBudget ? String(settings.monthlyBudget) : '');
+    const [allocationRows, setAllocationRows] = useState(() => Object.entries(settings.defaultAllocationPercentages).map(([label, percentage]) => ({
+        id: createId('allocation-row'),
+        label,
+        percentage
+    })));
+    const [autoEnableAllocations, setAutoEnableAllocations] = useState(settings.autoEnableAllocations);
+    const [confirmation, setConfirmation] = useState(null);
+    useEffect(() => {
+        setAllocationRows(Object.entries(settings.defaultAllocationPercentages).map(([label, percentage]) => ({
+            id: createId('allocation-row'),
+            label,
+            percentage
+        })));
+    }, [settings.defaultAllocationPercentages]);
+    useEffect(() => {
+        setTheme(settings.theme);
+    }, [settings.theme]);
+    const allocationTotal = useMemo(() => allocationRows.reduce((acc, row) => acc + (Number.isFinite(row.percentage) ? row.percentage : 0), 0), [allocationRows]);
+    const handleAllocationChange = (id, updates) => {
+        setAllocationRows((rows) => rows.map((row) => (row.id === id ? { ...row, ...updates } : row)));
+    };
+    const handleAddAllocationRow = () => {
+        setAllocationRows((rows) => [
+            ...rows,
+            {
+                id: createId('allocation-row'),
+                label: `Allocation ${rows.length + 1}`,
+                percentage: 0
+            }
+        ]);
+    };
+    const handleRemoveAllocationRow = (id) => {
+        setAllocationRows((rows) => rows.filter((row) => row.id !== id));
+    };
+    const handleSubmit = (event) => {
+        event.preventDefault();
+        const normalizedAllocations = allocationRows
+            .map((row) => ({
+            label: row.label.trim(),
+            percentage: Number(row.percentage) || 0
+        }))
+            .filter((row) => row.label.length > 0);
+        const defaultAllocations = normalizedAllocations.reduce((acc, row) => {
+            acc[row.label] = row.percentage;
+            return acc;
+        }, {});
+        actions.updateSettings({
+            currency,
+            locale,
+            monthlyBudget: monthlyBudget ? Number(monthlyBudget) : undefined,
+            defaultAllocationPercentages: defaultAllocations,
+            autoEnableAllocations,
+            theme
+        });
+        setConfirmation('Settings updated successfully');
+        setTimeout(() => setConfirmation(null), 2000);
+    };
+    return (_jsxs("div", { className: "space-y-6 pb-24", children: [_jsx("h1", { className: "text-lg font-semibold text-slate-200", children: "Settings" }), _jsx(ProfileManager, {}), _jsxs("form", { onSubmit: handleSubmit, className: "space-y-5 rounded-3xl bg-slate-900/60 p-5", children: [_jsxs("label", { className: "block text-sm text-slate-300", children: ["Currency", _jsx("input", { value: currency, onChange: (event) => setCurrency(event.target.value.toUpperCase()), maxLength: 3, className: "mt-1 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 uppercase text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30" })] }), _jsxs("label", { className: "block text-sm text-slate-300", children: ["Locale", _jsx("input", { value: locale, onChange: (event) => setLocale(event.target.value), className: "mt-1 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30", placeholder: "ja-JP" })] }), _jsxs("label", { className: "block text-sm text-slate-300", children: ["Theme", _jsxs("select", { value: theme, onChange: (event) => setTheme(event.target.value), className: "mt-1 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30", children: [_jsx("option", { value: "dark", children: "Dark" }), _jsx("option", { value: "light", children: "Light" })] })] }), _jsxs("label", { className: "block text-sm text-slate-300", children: ["Monthly Budget", _jsx("input", { value: monthlyBudget, onChange: (event) => setMonthlyBudget(event.target.value), inputMode: "numeric", placeholder: "0", className: "mt-1 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30" })] }), _jsxs("div", { className: "rounded-3xl bg-slate-800/40 p-4", children: [_jsxs("div", { className: "mb-3 flex items-center justify-between text-sm text-slate-300", children: [_jsx("span", { children: "Enable allocations by default" }), _jsx(Switch, { checked: autoEnableAllocations, onChange: setAutoEnableAllocations, className: `relative inline-flex h-6 w-12 items-center rounded-full transition ${autoEnableAllocations ? 'bg-brand-primary' : 'bg-slate-700'}`, children: _jsx("span", { className: `inline-block h-5 w-5 transform rounded-full bg-white transition ${autoEnableAllocations ? 'translate-x-6' : 'translate-x-1'}` }) })] }), _jsx("p", { className: "text-xs text-slate-400", children: "Applied when creating a new income transaction. You can adjust per entry." })] }), _jsxs("section", { className: "space-y-3 rounded-3xl bg-slate-900/60 p-4", children: [_jsxs("header", { className: "flex items-center justify-between", children: [_jsx("h2", { className: "text-sm font-semibold text-slate-200", children: "Allocation percentages" }), _jsx("button", { type: "button", onClick: handleAddAllocationRow, className: "rounded-full bg-brand-primary px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white hover:bg-brand-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/60", children: "Add" })] }), _jsxs("p", { className: `text-xs ${allocationTotal > 100 ? 'text-rose-400' : 'text-slate-400'}`, children: ["Total allocation: ", allocationTotal, "% (max 100%)"] }), _jsxs("div", { className: "space-y-3", children: [allocationRows.map((row) => (_jsxs("div", { className: "grid gap-2 sm:grid-cols-[1fr_auto_auto]", children: [_jsx("input", { value: row.label, onChange: (event) => handleAllocationChange(row.id, { label: event.target.value }), placeholder: "Category name", className: "rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30" }), _jsx("input", { type: "number", min: 0, max: 100, step: 1, value: row.percentage, onChange: (event) => handleAllocationChange(row.id, { percentage: Number(event.target.value) }), className: "rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30" }), _jsx("button", { type: "button", onClick: () => handleRemoveAllocationRow(row.id), className: "rounded-2xl bg-rose-500/10 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-rose-300 hover:bg-rose-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50", children: "Remove" })] }, row.id))), !allocationRows.length && (_jsx("p", { className: "rounded-2xl bg-slate-900/70 px-4 py-3 text-xs text-slate-400", children: "No allocations defined. You can add as many categories as you need." }))] })] }), _jsx("button", { type: "submit", className: "w-full rounded-3xl bg-brand-primary px-6 py-3 text-sm font-semibold uppercase tracking-wider text-white shadow transition hover:bg-brand-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/60", children: "Save Settings" }), confirmation && (_jsx("p", { className: "rounded-2xl bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-300", children: confirmation }))] })] }));
+};

@@ -1,0 +1,77 @@
+import { STORAGE_KEYS, loadProfileJson, persistProfileJson } from '../shared';
+import { createId, getMonthKey } from '../utils';
+import type { Transaction } from '../types';
+import { validateTransaction } from '../utils/validation';
+
+const loadTransactions = (): Transaction[] =>
+  loadProfileJson<Transaction[]>(STORAGE_KEYS.transactions, []);
+
+const persistTransactions = (transactions: Transaction[]): void => {
+  persistProfileJson(STORAGE_KEYS.transactions, transactions);
+};
+
+export const getTransactionsByMonth = (month: string): Transaction[] => {
+  return loadTransactions()
+    .filter((transaction) => transaction.month === month)
+    .sort(
+      (a, b) =>
+        new Date(b.date).getTime() - new Date(a.date).getTime() ||
+        b.createdAt.localeCompare(a.createdAt)
+    );
+};
+
+export const addTransaction = (input: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'>): Transaction => {
+  const transaction: Transaction = {
+    ...input,
+    id: createId('transaction'),
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    month: input.month ?? getMonthKey(input.date)
+  };
+
+  const errors = validateTransaction(transaction);
+  if (errors.length) {
+    throw new Error(errors.join(', '));
+  }
+
+  const transactions = loadTransactions();
+  transactions.push(transaction);
+  persistTransactions(transactions);
+  return transaction;
+};
+
+export const updateTransaction = (
+  id: string,
+  updates: Partial<Omit<Transaction, 'id'>>
+): Transaction => {
+  const transactions = loadTransactions();
+  const index = transactions.findIndex((item) => item.id === id);
+  if (index === -1) throw new Error('Transaction not found');
+
+  const nextDate = updates.date ?? transactions[index].date;
+  const updated: Transaction = {
+    ...transactions[index],
+    ...updates,
+    month: updates.month ?? getMonthKey(nextDate),
+    updatedAt: new Date().toISOString()
+  };
+
+  const errors = validateTransaction(updated);
+  if (errors.length) {
+    throw new Error(errors.join(', '));
+  }
+
+  transactions[index] = updated;
+  persistTransactions(transactions);
+  return updated;
+};
+
+export const deleteTransaction = (id: string): void => {
+  const nextTransactions = loadTransactions().filter((item) => item.id !== id);
+  persistTransactions(nextTransactions);
+};
+
+export const getAllTransactions = (): Transaction[] => loadTransactions();
+
+export const getTransactionById = (id: string): Transaction | undefined =>
+  loadTransactions().find((transaction) => transaction.id === id);

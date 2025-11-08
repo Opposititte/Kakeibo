@@ -1,0 +1,193 @@
+import { useEffect } from 'react';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+
+import { NavigationBar } from './components/NavigationBar';
+import { AuthGate } from './components/AuthGate';
+import { AppStateProvider, AuthProvider, ProfilesProvider } from './providers';
+import {
+  AccountsPage,
+  EditTransactionPage,
+  HomePage,
+  MonthlyViewPage,
+  NewTransactionPage,
+  ReportsPage,
+  SettingsPage,
+  TransactionsPage
+} from './pages';
+import { useAuth, useProfiles } from './hooks';
+import { setActiveProfileId } from './shared';
+
+const PageContainer = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <div className="mx-auto min-h-screen w-full max-w-xl bg-slate-950 px-5 pb-24 pt-6">
+      {children}
+    </div>
+  );
+};
+
+const AnimatedRoutes = () => {
+  const location = useLocation();
+  return (
+    <AnimatePresence mode="wait">
+      <Routes location={location} key={location.pathname}>
+        <Route
+          path="/"
+          element={
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.2 }}
+            >
+              <HomePage />
+            </motion.div>
+          }
+        />
+        <Route
+          path="/transactions"
+          element={
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.2 }}
+            >
+              <TransactionsPage />
+            </motion.div>
+          }
+        />
+        <Route
+          path="/transactions/new"
+          element={
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.2 }}
+            >
+              <NewTransactionPage />
+            </motion.div>
+          }
+        />
+        <Route
+          path="/monthly"
+          element={
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.2 }}
+            >
+              <MonthlyViewPage />
+            </motion.div>
+          }
+        />
+        <Route
+          path="/reports"
+          element={
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.2 }}
+            >
+              <ReportsPage />
+            </motion.div>
+          }
+        />
+        <Route
+          path="/accounts"
+          element={
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.2 }}
+            >
+              <AccountsPage />
+            </motion.div>
+          }
+        />
+        <Route
+          path="/transactions/:id/edit"
+          element={
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.2 }}
+            >
+              <EditTransactionPage />
+            </motion.div>
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.2 }}
+            >
+              <SettingsPage />
+            </motion.div>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AnimatePresence>
+  );
+};
+
+const AppShell = () => {
+  return (
+    <>
+      <PageContainer>
+        <AnimatedRoutes />
+      </PageContainer>
+      <NavigationBar />
+    </>
+  );
+};
+
+const ProfileScopedAppState = ({ children }: { children: React.ReactNode }) => {
+  const { activeProfileId } = useProfiles();
+  const { setPreferredProfileId } = useAuth();
+
+  useEffect(() => {
+    if (activeProfileId) {
+      setActiveProfileId(activeProfileId);
+      setPreferredProfileId(activeProfileId);
+    }
+  }, [activeProfileId, setPreferredProfileId]);
+
+  if (!activeProfileId) {
+    return null;
+  }
+  return <AppStateProvider key={activeProfileId}>{children}</AppStateProvider>;
+};
+
+const AuthenticatedApp = () => {
+  const { currentUser } = useAuth();
+  return (
+    <ProfilesProvider initialProfileId={currentUser?.preferredProfileId}>
+      <ProfileScopedAppState>
+        <AppShell />
+      </ProfileScopedAppState>
+    </ProfilesProvider>
+  );
+};
+
+const App = () => {
+  return (
+    <AuthProvider>
+      <AuthGate>
+        <AuthenticatedApp />
+      </AuthGate>
+    </AuthProvider>
+  );
+};
+
+export default App;

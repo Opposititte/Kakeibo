@@ -1,0 +1,95 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-slate-950 text-slate-100 antialiased;
+  }
+
+  :root[data-theme='light'] body {
+    @apply bg-slate-100 text-slate-900;
+  }
+
+  :root[data-theme='light'] .bg-slate-950 {
+    background-color: #f1f5f9 !important;
+  }
+  :root[data-theme='light'] .bg-slate-900 {
+    background-color: #f8fafc !important;
+  }
+  :root[data-theme='light'] .bg-slate-900\/95 {
+    background-color: rgba(248, 250, 252, 0.95) !important;
+  }
+  :root[data-theme='light'] .bg-slate-900\/80 {
+    background-color: rgba(248, 250, 252, 0.8) !important;
+  }
+  :root[data-theme='light'] .bg-slate-900\/70 {
+    background-color: rgba(248, 250, 252, 0.7) !important;
+  }
+  :root[data-theme='light'] .bg-slate-900\/60 {
+    background-color: rgba(248, 250, 252, 0.6) !important;
+  }
+  :root[data-theme='light'] .bg-slate-900\/50 {
+    background-color: rgba(248, 250, 252, 0.5) !important;
+  }
+  :root[data-theme='light'] .bg-slate-900\/40 {
+    background-color: rgba(248, 250, 252, 0.4) !important;
+  }
+  :root[data-theme='light'] .bg-slate-900\/30 {
+    background-color: rgba(248, 250, 252, 0.3) !important;
+  }
+
+  :root[data-theme='light'] .bg-slate-800 {
+    background-color: #e2e8f0 !important;
+  }
+  :root[data-theme='light'] .bg-slate-800\/80 {
+    background-color: rgba(226, 232, 240, 0.8) !important;
+  }
+  :root[data-theme='light'] .bg-slate-800\/60 {
+    background-color: rgba(226, 232, 240, 0.6) !important;
+  }
+  :root[data-theme='light'] .bg-slate-800\/40 {
+    background-color: rgba(226, 232, 240, 0.4) !important;
+  }
+
+  :root[data-theme='light'] .border-slate-700,
+  :root[data-theme='light'] .border-slate-800 {
+    border-color: #cbd5f5 !important;
+  }
+
+  :root[data-theme='light'] .from-slate-800 {
+    --tw-gradient-from: #e2e8f0 !important;
+    --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to, rgba(226, 232, 240, 0)) !important;
+  }
+  :root[data-theme='light'] .to-slate-900 {
+    --tw-gradient-to: #cbd5f5 !important;
+  }
+
+  :root[data-theme='light'] .text-slate-100,
+  :root[data-theme='light'] .text-slate-200 {
+    color: #0f172a !important;
+  }
+  :root[data-theme='light'] .text-slate-50 {
+    color: #0f172a !important;
+  }
+  :root[data-theme='light'] .text-slate-300 {
+    color: #1f2937 !important;
+  }
+  :root[data-theme='light'] .text-slate-400 {
+    color: #334155 !important;
+  }
+  :root[data-theme='light'] .text-slate-500 {
+    color: #475569 !important;
+  }
+  :root[data-theme='light'] .text-slate-600 {
+    color: #64748b !important;
+  }
+}
