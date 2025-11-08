@@ -10,3 +10,4 @@ export * from './ManageCategoriesPanel';
 export * from './MonthlyCalendar';
 export * from './ProfileManager';
 export * from './AuthGate';
+export * from './ProfileStorageGate';

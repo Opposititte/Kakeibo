@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { NavigationBar } from './components/NavigationBar';
 import { AuthGate } from './components/AuthGate';
 import { AppStateProvider, AuthProvider, ProfilesProvider } from './providers';
+import { ProfileStorageGate } from './components/ProfileStorageGate';
 import {
   AccountsPage,
   EditTransactionPage,
@@ -172,11 +173,13 @@ const ProfileScopedAppState = ({ children }: { children: React.ReactNode }) => {
 const AuthenticatedApp = () => {
   const { currentUser } = useAuth();
   return (
-    <ProfilesProvider initialProfileId={currentUser?.preferredProfileId}>
-      <ProfileScopedAppState>
-        <AppShell />
-      </ProfileScopedAppState>
-    </ProfilesProvider>
+    <ProfileStorageGate>
+      <ProfilesProvider initialProfileId={currentUser?.preferredProfileId}>
+        <ProfileScopedAppState>
+          <AppShell />
+        </ProfileScopedAppState>
+      </ProfilesProvider>
+    </ProfileStorageGate>
   );
 };
 

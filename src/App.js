@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { NavigationBar } from './components/NavigationBar';
 import { AuthGate } from './components/AuthGate';
 import { AppStateProvider, AuthProvider, ProfilesProvider } from './providers';
+import { ProfileStorageGate } from './components/ProfileStorageGate';
 import { AccountsPage, EditTransactionPage, HomePage, MonthlyViewPage, NewTransactionPage, ReportsPage, SettingsPage, TransactionsPage } from './pages';
 import { useAuth, useProfiles } from './hooks';
 import { setActiveProfileId } from './shared';
@@ -34,7 +35,7 @@ const ProfileScopedAppState = ({ children }) => {
 };
 const AuthenticatedApp = () => {
     const { currentUser } = useAuth();
-    return (_jsx(ProfilesProvider, { initialProfileId: currentUser?.preferredProfileId, children: _jsx(ProfileScopedAppState, { children: _jsx(AppShell, {}) }) }));
+    return (_jsx(ProfileStorageGate, { children: _jsx(ProfilesProvider, { initialProfileId: currentUser?.preferredProfileId, children: _jsx(ProfileScopedAppState, { children: _jsx(AppShell, {}) }) }) }));
 };
 const App = () => {
     return (_jsx(AuthProvider, { children: _jsx(AuthGate, { children: _jsx(AuthenticatedApp, {}) }) }));
