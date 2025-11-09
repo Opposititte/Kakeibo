@@ -9,7 +9,7 @@ import {
   CategorySummary,
   DistributionKind
 } from '../utils/distribution';
-import type { UserSettings } from '../types';
+import type { Transaction, UserSettings } from '../types';
 
 interface CategorySummaryListProps {
   title: string;
@@ -19,6 +19,7 @@ interface CategorySummaryListProps {
   accent: 'income' | 'expense';
   emptyLabel?: string;
   resolveCategoryName?: (categoryId: string) => string;
+  onSelectCategory?: (categoryId: string, accent: 'income' | 'expense') => void;
 }
 
 const CategorySummaryList = ({
@@ -28,7 +29,8 @@ const CategorySummaryList = ({
   settings,
   accent,
   emptyLabel,
-  resolveCategoryName
+  resolveCategoryName,
+  onSelectCategory
 }: CategorySummaryListProps) => {
   const accentClass = accent === 'income' ? 'text-emerald-300' : 'text-rose-300';
   const defaultEmpty =
@@ -44,16 +46,27 @@ const CategorySummaryList = ({
           const label = resolveCategoryName?.(slice.category) ?? slice.category;
           const percentage = total > 0 ? Math.round((slice.total / total) * 100) : 0;
           return (
-            <li key={slice.category} className="rounded-xl bg-slate-900/70 px-4 py-3">
-              <div className="flex items-center justify-between">
-                <p className="font-semibold text-slate-100">{label}</p>
-                <span className={`font-semibold ${accentClass}`}>
-                  {formatCurrency(slice.total, settings.locale, settings.currency)}
-                </span>
-              </div>
-              <p className="mt-1 text-xs text-slate-400">
-                {percentage}% of {accent}
-              </p>
+            <li key={slice.category}>
+              <button
+                type="button"
+                onClick={() => onSelectCategory?.(slice.category, accent)}
+                disabled={!onSelectCategory}
+                className={`w-full rounded-xl bg-slate-900/70 px-4 py-3 text-left transition ${
+                  onSelectCategory
+                    ? 'hover:bg-slate-900/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/60'
+                    : 'cursor-default opacity-80'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold text-slate-100">{label}</p>
+                  <span className={`font-semibold ${accentClass}`}>
+                    {formatCurrency(slice.total, settings.locale, settings.currency)}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-400">
+                  {percentage}% of {accent}
+                </p>
+              </button>
             </li>
           );
         })}
@@ -66,6 +79,18 @@ const CategorySummaryList = ({
     </div>
   );
 };
+
+type CategoryDrillScope = 'monthly' | 'yearly';
+
+interface CategoryDrilldownState {
+  scope: CategoryDrillScope;
+  scopeKey: string;
+  kind: DistributionKind;
+  categoryId: string;
+  categoryName: string;
+  periodLabel: string;
+  transactions: Transaction[];
+}
 
 export const ReportsPage = () => {
   const {
@@ -144,10 +169,23 @@ export const ReportsPage = () => {
       .map(([year, totals]) => ({ year, ...totals }))
       .sort((a, b) => b.year.localeCompare(a.year));
 
-    return {
+  return {
       yearlyTotals,
       distributionsByYear: distMap
     };
+  }, [allTransactions]);
+
+  const yearlyTransactionsByYear = useMemo(() => {
+    const map = new Map<string, Transaction[]>();
+    allTransactions.forEach((transaction) => {
+      const monthKey = transaction.month ?? transaction.date.slice(0, 7);
+      const year = monthKey.slice(0, 4);
+      if (!map.has(year)) {
+        map.set(year, []);
+      }
+      map.get(year)!.push(transaction);
+    });
+    return map;
   }, [allTransactions]);
 
   const availableYears = useMemo(
@@ -166,6 +204,7 @@ export const ReportsPage = () => {
     availableYears.includes(selectedMonthYear) ? selectedMonthYear : availableYears[0] ?? selectedMonthYear
   );
   const [yearlyChartKind, setYearlyChartKind] = useState<DistributionKind>('expense');
+  const [categoryDrilldown, setCategoryDrilldown] = useState<CategoryDrilldownState | null>(null);
 
   const availableMonthlyYears = useMemo(() => {
     const years = new Set<string>();
@@ -195,6 +234,8 @@ export const ReportsPage = () => {
       setSelectedYear(fallback);
     }
   }, [availableYears, selectedMonthYear, selectedYear]);
+
+  const selectedYearlyTransactions = yearlyTransactionsByYear.get(selectedYear) ?? [];
 
   const monthNameFormatter = useMemo(
     () => new Intl.DateTimeFormat(settings.locale, { month: 'short' }),
@@ -249,6 +290,56 @@ export const ReportsPage = () => {
   const monthlySummaryEnding = selectedMonthlyBalance?.endingBalance ?? 0;
   const monthlySummaryCarryOver = selectedMonthlyBalance?.carryOverBalance ?? 0;
 
+  const openCategoryDrilldown = (
+    scope: CategoryDrillScope,
+    scopeKey: string,
+    periodLabel: string,
+    kind: DistributionKind,
+    categoryId: string,
+    transactions: Transaction[]
+  ) => {
+    setCategoryDrilldown({
+      scope,
+      scopeKey,
+      kind,
+      categoryId,
+      categoryName: resolveCategoryName(categoryId),
+      periodLabel,
+      transactions
+    });
+  };
+
+  const handleSelectMonthlyCategory = (categoryId: string, kind: DistributionKind) => {
+    if (!selectedMonthlyBalance) {
+      setCategoryDrilldown(null);
+      return;
+    }
+    const filtered = selectedMonthlyBalance.transactions.filter(
+      (transaction) =>
+        transaction.category === categoryId &&
+        (kind === 'income' ? transaction.amount >= 0 : transaction.amount < 0)
+    );
+    openCategoryDrilldown(
+      'monthly',
+      selectedMonthlyKey,
+      selectedMonthlyLabel,
+      kind,
+      categoryId,
+      filtered
+    );
+    setActiveReportView('monthly');
+  };
+
+  const handleSelectYearlyCategory = (categoryId: string, kind: DistributionKind) => {
+    const filtered = selectedYearlyTransactions.filter(
+      (transaction) =>
+        transaction.category === categoryId &&
+        (kind === 'income' ? transaction.amount >= 0 : transaction.amount < 0)
+    );
+    openCategoryDrilldown('yearly', selectedYear, selectedYear, kind, categoryId, filtered);
+    setActiveReportView('yearly');
+  };
+
 
 
   const yearlyDistributions = useMemo(() => {
@@ -278,6 +369,91 @@ export const ReportsPage = () => {
       }
     };
   }, [distributionsByYear, selectedYear]);
+
+  useEffect(() => {
+    if (!categoryDrilldown) return;
+    if (categoryDrilldown.scope === 'monthly' && categoryDrilldown.scopeKey !== selectedMonthlyKey) {
+      setCategoryDrilldown(null);
+      return;
+    }
+    if (categoryDrilldown.scope === 'yearly' && categoryDrilldown.scopeKey !== selectedYear) {
+      setCategoryDrilldown(null);
+    }
+  }, [categoryDrilldown, selectedMonthlyKey, selectedYear]);
+
+  const categoryDrilldownData = useMemo<{
+    breakdown: { key: string; label: string; total: number }[];
+    totalAmount: number;
+    averageValue: number;
+    recentTransactions: { id: string; label: string; description: string; amount: number }[];
+    unitLabel: 'day' | 'month';
+  } | null>(() => {
+    if (!categoryDrilldown) {
+      return null;
+    }
+    const isExpense = categoryDrilldown.kind === 'expense';
+    const amountFor = (transaction: Transaction) =>
+      isExpense ? Math.abs(transaction.amount) : transaction.amount;
+    const periodFormatter =
+      categoryDrilldown.scope === 'monthly'
+        ? new Intl.DateTimeFormat(settings.locale, {
+            month: 'short',
+            day: 'numeric',
+            weekday: 'short'
+          })
+        : new Intl.DateTimeFormat(settings.locale, { month: 'long' });
+    const transactionFormatter = new Intl.DateTimeFormat(settings.locale, {
+      month: 'short',
+      day: 'numeric'
+    });
+    const periodTotals = new Map<string, { total: number; displayDate: Date }>();
+    categoryDrilldown.transactions.forEach((transaction) => {
+      const periodKey =
+        categoryDrilldown.scope === 'monthly'
+          ? transaction.date
+          : transaction.month ?? transaction.date.slice(0, 7);
+      const amount = amountFor(transaction);
+      const displayDate =
+        categoryDrilldown.scope === 'monthly'
+          ? new Date(transaction.date)
+          : new Date(`${periodKey}-01`);
+      const existing = periodTotals.get(periodKey);
+      if (existing) {
+        existing.total += amount;
+      } else {
+        periodTotals.set(periodKey, { total: amount, displayDate });
+      }
+    });
+    const breakdown = Array.from(periodTotals.entries())
+      .map(([key, value]) => ({
+        key,
+        total: value.total,
+        label: periodFormatter.format(value.displayDate)
+      }))
+      .sort((a, b) => b.total - a.total);
+    const sortedTransactions = [...categoryDrilldown.transactions].sort((a, b) =>
+      b.date.localeCompare(a.date)
+    );
+    const totalAmount = sortedTransactions.reduce(
+      (acc, transaction) => acc + amountFor(transaction),
+      0
+    );
+    const averageValue = breakdown.length ? totalAmount / breakdown.length : 0;
+    const recentTransactions = sortedTransactions.slice(0, 6).map((transaction) => ({
+      id: transaction.id,
+      label: transactionFormatter.format(new Date(transaction.date)),
+      description: transaction.description,
+      amount: amountFor(transaction)
+    }));
+
+    return {
+      breakdown,
+      totalAmount,
+      averageValue,
+      recentTransactions,
+      unitLabel: categoryDrilldown.scope === 'monthly' ? 'day' : 'month'
+    };
+  }, [categoryDrilldown, settings.locale]);
 
   const yearlySlices = yearlyDistributions[yearlyChartKind].entries.map((slice) => ({
     label: resolveCategoryName(slice.category),
@@ -372,51 +548,59 @@ export const ReportsPage = () => {
           </div>
 
           <section className="mt-5 rounded-3xl bg-slate-900/60 p-5 shadow">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-base font-semibold text-slate-200">Monthly overview</h2>
-                <p className="text-xs text-slate-400">
-                  Category totals for {selectedMonthlyLabel}
-                </p>
+                <p className="text-xs uppercase text-slate-500">Monthly overview</p>
+                <h2 className="text-base font-semibold text-slate-200">{selectedMonthlyLabel}</h2>
               </div>
-              <div className="text-right text-xs text-slate-400 space-y-1">
-                <p>
-                  Income:{' '}
-                  <span className="font-semibold text-emerald-300">
-                    {formatCurrency(monthlySummaryIncome, settings.locale, settings.currency)}
-                  </span>
+              <p className="text-xs text-slate-400">
+                {selectedMonthlyBalance?.transactions.length ?? 0} entries tracked
+              </p>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+              <div className="min-w-0 rounded-2xl border border-slate-800/70 bg-slate-950/30 p-4">
+                <p className="text-xs uppercase text-slate-400">Net balance</p>
+                <p
+                  className={`mt-2 text-xl font-semibold sm:text-2xl ${
+                    monthlySummaryNet >= 0 ? 'text-emerald-300' : 'text-rose-300'
+                  }`}
+                >
+                  {formatCurrency(monthlySummaryNet, settings.locale, settings.currency)}
                 </p>
-                <p>
-                  Expenses:{' '}
-                  <span className="font-semibold text-rose-300">
-                    {formatCurrency(monthlySummaryExpenses, settings.locale, settings.currency)}
-                  </span>
+                <p className="text-xs text-slate-500">Income minus expenses</p>
+              </div>
+              <div className="min-w-0 rounded-2xl border border-slate-800/70 bg-slate-950/30 p-4">
+                <p className="text-xs uppercase text-slate-400">Income</p>
+                <p className="mt-2 text-xl font-semibold text-emerald-300 sm:text-2xl">
+                  {formatCurrency(monthlySummaryIncome, settings.locale, settings.currency)}
                 </p>
-                <p>
-                  Net:{' '}
-                  <span
-                    className={`font-semibold ${
-                      monthlySummaryNet >= 0 ? 'text-emerald-300' : 'text-rose-300'
-                    }`}
-                  >
-                    {formatCurrency(monthlySummaryNet, settings.locale, settings.currency)}
-                  </span>
+                <p className="text-xs text-slate-500">All deposits</p>
+              </div>
+              <div className="min-w-0 rounded-2xl border border-slate-800/70 bg-slate-950/30 p-4">
+                <p className="text-xs uppercase text-slate-400">Expenses</p>
+                <p className="mt-2 text-xl font-semibold text-rose-300 sm:text-2xl">
+                  {formatCurrency(monthlySummaryExpenses, settings.locale, settings.currency)}
                 </p>
-                <p>
-                  Ending balance:{' '}
-                  <span className="font-semibold text-slate-200">
-                    {formatCurrency(monthlySummaryEnding, settings.locale, settings.currency)}
-                  </span>
+                <p className="text-xs text-slate-500">All spending</p>
+              </div>
+              <div className="min-w-0 rounded-2xl border border-slate-800/70 bg-slate-950/30 p-4">
+                <p className="text-xs uppercase text-slate-400">Ending balance</p>
+                <p className="mt-2 text-xl font-semibold text-slate-100 sm:text-2xl">
+                  {formatCurrency(monthlySummaryEnding, settings.locale, settings.currency)}
                 </p>
-                <p>
-                  Carry-over:{' '}
-                  <span className="font-semibold text-slate-200">
-                    {formatCurrency(monthlySummaryCarryOver, settings.locale, settings.currency)}
-                  </span>
+                <p className="text-xs text-slate-500">After activity</p>
+              </div>
+              <div className="min-w-0 rounded-2xl border border-slate-800/70 bg-slate-950/30 p-4">
+                <p className="text-xs uppercase text-slate-400">Carry-over</p>
+                <p className="mt-2 text-xl font-semibold text-slate-100 sm:text-2xl">
+                  {formatCurrency(monthlySummaryCarryOver, settings.locale, settings.currency)}
                 </p>
+                <p className="text-xs text-slate-500">Sent to next month</p>
               </div>
             </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <CategorySummaryList
                 title="Expenses by category"
                 entries={monthlyExpenseEntries}
@@ -424,6 +608,7 @@ export const ReportsPage = () => {
                 total={monthlyExpenseTotal}
                 settings={settings}
                 accent="expense"
+                onSelectCategory={handleSelectMonthlyCategory}
                 emptyLabel="No expenses recorded for this month."
               />
               <CategorySummaryList
@@ -433,6 +618,7 @@ export const ReportsPage = () => {
                 total={monthlyIncomeTotal}
                 settings={settings}
                 accent="income"
+                onSelectCategory={handleSelectMonthlyCategory}
                 emptyLabel="No income recorded for this month."
               />
             </div>
@@ -539,7 +725,7 @@ export const ReportsPage = () => {
                 className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-wider transition ${
                   selectedYear === year
                     ? 'bg-brand-secondary text-white'
-                    : 'bg-slate-800 text-slate-200 hover-bg-slate-700'
+                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
                 }`}
               >
                 {year}
@@ -623,6 +809,7 @@ export const ReportsPage = () => {
                 resolveCategoryName={resolveCategoryName}
                 total={yearlyExpenseTotal}
                 settings={settings}
+                onSelectCategory={handleSelectYearlyCategory}
               />
               <CategorySummaryList
                 title="Top income categories"
@@ -631,10 +818,162 @@ export const ReportsPage = () => {
                 resolveCategoryName={resolveCategoryName}
                 total={yearlyIncomeTotal}
                 settings={settings}
+                onSelectCategory={handleSelectYearlyCategory}
               />
             </div>
           </section>
         </>
+      )}
+
+      {categoryDrilldown && categoryDrilldownData && (
+        <section className="mt-6 rounded-3xl border border-slate-800 bg-slate-950/80 p-5 shadow-lg">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs uppercase text-slate-500">
+                {categoryDrilldown.scope === 'monthly' ? 'Monthly focus' : 'Yearly focus'} ·{' '}
+                {categoryDrilldown.periodLabel}
+              </p>
+              <h2 className="text-lg font-semibold text-slate-100">
+                {categoryDrilldown.categoryName}
+              </h2>
+              <p className="text-xs text-slate-400">
+                {categoryDrilldown.transactions.length}{' '}
+                {categoryDrilldown.transactions.length === 1 ? 'entry' : 'entries'} ·{' '}
+                {categoryDrilldown.kind === 'income' ? 'Income' : 'Expense'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCategoryDrilldown(null)}
+              className="rounded-full border border-slate-700 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-300 transition hover:border-slate-500 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/60"
+            >
+              Close
+            </button>
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-4">
+              <p className="text-xs uppercase text-slate-400">Total</p>
+              <p className="mt-2 text-2xl font-semibold text-slate-50">
+                {formatCurrency(categoryDrilldownData.totalAmount, settings.locale, settings.currency)}
+              </p>
+              <p className="text-xs text-slate-500">Across this period</p>
+            </div>
+            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-4">
+              <p className="text-xs uppercase text-slate-400">
+                Avg per {categoryDrilldownData.unitLabel}
+              </p>
+              <p className="mt-2 text-2xl font-semibold text-slate-100">
+                {formatCurrency(categoryDrilldownData.averageValue, settings.locale, settings.currency)}
+              </p>
+              <p className="text-xs text-slate-500">Smoothed view</p>
+            </div>
+            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-4">
+              <p className="text-xs uppercase text-slate-400">
+                Top {categoryDrilldownData.unitLabel === 'day' ? 'day' : 'month'}
+              </p>
+              {categoryDrilldownData.breakdown.length ? (
+                <>
+                  <p className="mt-2 text-base font-semibold text-slate-100">
+                    {categoryDrilldownData.breakdown[0].label}
+                  </p>
+                  <p className="text-2xl font-semibold text-slate-50">
+                    {formatCurrency(
+                      categoryDrilldownData.breakdown[0].total,
+                      settings.locale,
+                      settings.currency
+                    )}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-2 text-sm text-slate-500">No activity yet</p>
+              )}
+            </div>
+            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-4">
+              <p className="text-xs uppercase text-slate-400">Most recent</p>
+              {categoryDrilldownData.recentTransactions.length ? (
+                <>
+                  <p className="mt-2 text-base font-semibold text-slate-100">
+                    {categoryDrilldownData.recentTransactions[0].label}
+                  </p>
+                  <p className="text-sm text-slate-400">
+                    {categoryDrilldownData.recentTransactions[0].description || 'Untitled entry'}
+                  </p>
+                  <p className="text-2xl font-semibold text-slate-50">
+                    {formatCurrency(
+                      categoryDrilldownData.recentTransactions[0].amount,
+                      settings.locale,
+                      settings.currency
+                    )}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-2 text-sm text-slate-500">No transactions captured</p>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-slate-200">
+                  Top {categoryDrilldownData.unitLabel === 'day' ? 'days' : 'months'}
+                </h3>
+                <span className="text-xs text-slate-500">Sorted by amount</span>
+              </div>
+              {categoryDrilldownData.breakdown.length ? (
+                <ul className="mt-3 space-y-2 text-sm">
+                  {categoryDrilldownData.breakdown.slice(0, 5).map((segment) => (
+                    <li
+                      key={segment.key}
+                      className="flex items-center justify-between rounded-xl bg-slate-900/60 px-3 py-2"
+                    >
+                      <span className="text-slate-300">{segment.label}</span>
+                      <span className="font-semibold text-slate-100">
+                        {formatCurrency(segment.total, settings.locale, settings.currency)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 text-xs text-slate-500">No grouped data to display yet.</p>
+              )}
+            </div>
+            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold text-slate-200">Recent transactions</h3>
+                <span className="text-xs text-slate-500">
+                  Showing {categoryDrilldownData.recentTransactions.length} of{' '}
+                  {categoryDrilldown.transactions.length}
+                </span>
+              </div>
+              {categoryDrilldownData.recentTransactions.length ? (
+                <ul className="mt-3 space-y-2 text-sm">
+                  {categoryDrilldownData.recentTransactions.map((transaction) => (
+                    <li
+                      key={transaction.id}
+                      className="flex items-center justify-between rounded-xl bg-slate-900/60 px-3 py-2"
+                    >
+                      <div>
+                        <p className="font-semibold text-slate-100">{transaction.label}</p>
+                        <p className="text-xs text-slate-500">
+                          {transaction.description || 'Untitled entry'}
+                        </p>
+                      </div>
+                      <span className="font-semibold text-slate-100">
+                        {formatCurrency(transaction.amount, settings.locale, settings.currency)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-3 text-xs text-slate-500">
+                  No recent transactions for this category.
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
       )}
     </div>
   );
