@@ -18,7 +18,6 @@ export const HomePage = () => {
       <header className="flex items-center justify-between">
         <div>
           <h1 className="text-lg font-semibold text-slate-200">Dashboard</h1>
-          <p className="text-sm text-slate-400">Monitor cash flow, allocations, and balances.</p>
         </div>
         <Link
           to="/settings"

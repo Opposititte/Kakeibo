@@ -186,9 +186,6 @@ export const AccountsPage = () => {
     <div className="space-y-6 pb-24">
       <section className="rounded-3xl bg-slate-900/60 p-5 shadow">
         <h1 className="text-lg font-semibold text-slate-200">Accounts</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Track balances across bank accounts, cash, or prepaid cards.
-        </p>
         <form onSubmit={handleAdd} className="mt-4 space-y-4 text-sm">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-slate-300">

@@ -315,9 +315,6 @@ export const ReportsPage = () => {
     <div className="space-y-6 pb-24">
       <header className="space-y-1">
         <h1 className="text-lg font-semibold text-slate-200">Reports</h1>
-        <p className="text-sm text-slate-400">
-          Track month-over-month progress, yearly performance, and top spending categories.
-        </p>
       </header>
 
       <div className="grid grid-cols-2 gap-2">

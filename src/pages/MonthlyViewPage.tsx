@@ -1,26 +1,27 @@
-  import { useEffect, useMemo, useState } from 'react';
-  import { useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
-  import { BalanceCard } from '../components/BalanceCard';
-  import { MonthSelector } from '../components/MonthSelector';
-  import { MonthlyCalendar } from '../components/MonthlyCalendar';
-  import { TransactionList } from '../components/TransactionList';
-  import { useAppState } from '../hooks';
-  import { formatCurrency, formatDisplayDate } from '../utils';
-  import { calculateCategoryDistribution } from '../utils/distribution';
+import { BalanceCard } from '../components/BalanceCard';
+import { MonthSelector } from '../components/MonthSelector';
+import { MonthlyCalendar } from '../components/MonthlyCalendar';
+import { TransactionList } from '../components/TransactionList';
+import { useAppState } from '../hooks';
+import { formatCurrency, formatDisplayDate } from '../utils';
+import { calculateCategoryDistribution } from '../utils/distribution';
 
-  export const MonthlyViewPage = () => {
-    const {
-      state: { selectedMonth, monthlyBalance, settings, categories },
-      actions
-    } = useAppState();
-    const navigate = useNavigate();
+export const MonthlyViewPage = () => {
+  const {
+    state: { selectedMonth, monthlyBalance, settings, categories },
+    actions
+  } = useAppState();
+  const navigate = useNavigate();
 
-    const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const monthlyTransactions = monthlyBalance?.transactions ?? [];
 
-    useEffect(() => {
-      setSelectedDate(null);
-    }, [selectedMonth]);
+  useEffect(() => {
+    setSelectedDate(null);
+  }, [selectedMonth]);
 
     const { displayedTransactions, dailyTotals } = useMemo(() => {
       const transactions = monthlyBalance?.transactions ?? [];
@@ -96,13 +97,106 @@
     const totalIncome = monthlyCategoryDistributions.income.total;
     const hasCategoryBreakdown = expenseCategories.length > 0 || incomeCategories.length > 0;
 
-    const emptyMessage = selectedDate
-      ? `No transactions recorded on ${formatDisplayDate(selectedDate)}.`
-      : undefined;
+  const emptyMessage = selectedDate
+    ? `No transactions recorded on ${formatDisplayDate(selectedDate)}.`
+    : undefined;
 
-    return (
-      <div className="space-y-5 pb-24">
-        {/* …MonthSelector, Calendar, BalanceCard… */}
+  const handleAddTransaction = () => {
+    navigate('/transactions/new');
+  };
+
+  return (
+    <div className="space-y-5 pb-24">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-semibold text-slate-200">Monthly focus</h1>
+        </div>
+        <button
+          type="button"
+          onClick={handleAddTransaction}
+          className="rounded-full bg-brand-primary px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow transition hover:bg-brand-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/60"
+        >
+          Add transaction
+        </button>
+      </header>
+
+      <MonthSelector value={selectedMonth} onChange={actions.selectMonth} />
+
+      <MonthlyCalendar
+        monthKey={selectedMonth}
+        transactions={monthlyTransactions}
+        selectedDate={selectedDate}
+        onSelectDate={setSelectedDate}
+      />
+
+      <BalanceCard monthlyBalance={monthlyBalance} variant="compact" />
+
+      <section className="rounded-3xl bg-slate-900/60 p-4 text-sm text-slate-200 shadow">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-200">Daily summary</h3>
+            <p className="text-xs text-slate-400">
+              {selectedDate
+                ? `Activity for ${formatDisplayDate(selectedDate)}`
+                : 'Select a date on the calendar to inspect totals.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {selectedDate && (
+              <button
+                type="button"
+                onClick={() => setSelectedDate(null)}
+                className="rounded-full border border-slate-600 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-300 transition hover:border-slate-400 hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50"
+              >
+                Clear date
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleAddTransaction}
+              className="rounded-full bg-slate-800 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-100 transition hover:bg-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50"
+            >
+              New entry
+            </button>
+          </div>
+        </div>
+        {selectedDate ? (
+          dailyTotals ? (
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl bg-slate-900/70 px-4 py-3">
+                <p className="text-xs uppercase text-slate-400">Income</p>
+                <p className="text-lg font-semibold text-emerald-300">
+                  {formatCurrency(dailyTotals.income, settings.locale, settings.currency)}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-slate-900/70 px-4 py-3">
+                <p className="text-xs uppercase text-slate-400">Expenses</p>
+                <p className="text-lg font-semibold text-rose-300">
+                  {formatCurrency(dailyTotals.expenses, settings.locale, settings.currency)}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-slate-900/70 px-4 py-3">
+                <p className="text-xs uppercase text-slate-400">Net</p>
+                <p
+                  className={`text-lg font-semibold ${
+                    dailyTotals.net >= 0 ? 'text-emerald-300' : 'text-rose-300'
+                  }`}
+                >
+                  {formatCurrency(dailyTotals.net, settings.locale, settings.currency)}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <p className="mt-4 text-xs text-slate-400">
+              No transactions recorded on {formatDisplayDate(selectedDate)}.
+            </p>
+          )
+        ) : (
+          <p className="mt-4 text-xs text-slate-400">
+            Tap on a day above to filter the transaction list and view the daily rollup.
+          </p>
+        )}
+      </section>
 
         <section className="rounded-3xl bg-slate-900/60 p-4 text-sm text-slate-200 shadow">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -179,7 +273,28 @@
           )}
         </section>
 
-        {/* …existing Daily summary & TransactionList… */}
-      </div>
-    );
-  };
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-base font-semibold text-slate-200">
+            {selectedDate
+              ? `Transactions on ${formatDisplayDate(selectedDate)}`
+              : 'All transactions this month'}
+          </h3>
+          <button
+            type="button"
+            onClick={handleAddTransaction}
+            className="text-xs font-semibold uppercase tracking-wider text-brand-primary"
+          >
+            Add new
+          </button>
+        </div>
+        <TransactionList
+          transactions={displayedTransactions}
+          emptyMessage={emptyMessage}
+          onEdit={(transaction) => navigate(`/transactions/${transaction.id}/edit`)}
+          onDelete={actions.removeTransaction}
+        />
+      </section>
+    </div>
+  );
+};
