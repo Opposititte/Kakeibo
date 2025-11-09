@@ -83,8 +83,8 @@ export const ManageCategoriesPanel = ({
   const sortedCategories = [...categories].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 px-4">
-      <div className="w-full max-w-lg rounded-3xl bg-slate-900 p-6 shadow-xl">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 px-4 py-6">
+      <div className="w-full max-w-2xl rounded-3xl bg-slate-900 p-6 shadow-xl max-h-[90vh] overflow-y-auto">
         <header className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-100">Manage categories</h2>
           <button
@@ -96,7 +96,7 @@ export const ManageCategoriesPanel = ({
           </button>
         </header>
 
-        <div className="mt-4 max-h-72 space-y-6 overflow-y-auto pr-1">
+        <div className="mt-4 space-y-6">
           {[
             {
               title: 'Income categories',
@@ -161,11 +161,6 @@ export const ManageCategoriesPanel = ({
                         </button>
                       </div>
                     </div>
-                    {category.isDefault && (
-                      <p className="text-xs text-slate-500">
-                        This category was provided by default; you can modify or remove it if it no longer fits.
-                      </p>
-                    )}
                   </div>
                 ))
               ) : (

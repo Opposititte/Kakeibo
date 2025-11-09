@@ -319,7 +319,7 @@ export const AccountsPage = () => {
                         })
                       }
                       inputMode="decimal"
-                      className="mt-1 w-full rounded-3xl border border-slate-700 bg-slate-900 px-4 py-3 text-lg text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+                      className="mt-1 w-full rounded-3xl border border-slate-600 bg-slate-950 px-6 py-4 text-right text-2xl font-semibold tracking-tight text-slate-50 font-mono focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
                     />
                   </label>
                   <div className="text-xs text-slate-300">

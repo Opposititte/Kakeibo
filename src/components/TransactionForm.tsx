@@ -225,7 +225,8 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <>
+      <form onSubmit={handleSubmit} className="space-y-4">
       <div>
         <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
           Amount
@@ -356,12 +357,13 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
         <p className="rounded-2xl bg-rose-500/10 px-4 py-3 text-sm text-rose-300">{error}</p>
       )}
 
-      <button
-        type="submit"
-        className="flex w-full items-center justify-center rounded-3xl bg-brand-secondary px-6 py-4 text-sm font-semibold uppercase tracking-wider text-white shadow transition hover:bg-brand-secondary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary/60"
-      >
-        {mode === 'create' ? 'Save Transaction' : 'Update Transaction'}
-      </button>
+        <button
+          type="submit"
+          className="flex w-full items-center justify-center rounded-3xl bg-brand-secondary px-6 py-4 text-sm font-semibold uppercase tracking-wider text-white shadow transition hover:bg-brand-secondary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary/60"
+        >
+          {mode === 'create' ? 'Save Transaction' : 'Update Transaction'}
+        </button>
+      </form>
 
       {showCategoryManager && (
         <ManageCategoriesPanel
@@ -370,8 +372,7 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
           onCategoryCreated={handleCategoryCreated}
         />
       )}
-
-    </form>
+    </>
   );
 };
 
