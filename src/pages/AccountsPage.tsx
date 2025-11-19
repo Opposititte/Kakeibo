@@ -5,12 +5,8 @@ import { formatAmountInput, formatCurrency, parseNumericInput } from '../utils';
 
 type AccountFormState = {
   balance: string;
-  currencyPreset: string;
-  customCurrency: string;
   includeInTotals: boolean;
 };
-
-const CURRENCY_OPTIONS = ['JPY', 'USD', 'PHP', 'EUR'];
 
 export const AccountsPage = () => {
   const {
@@ -21,31 +17,15 @@ export const AccountsPage = () => {
   const [name, setName] = useState('');
   const [institution, setInstitution] = useState('');
   const [initialBalance, setInitialBalance] = useState('');
-  const defaultCurrencyPreset = CURRENCY_OPTIONS.includes(settings.currency)
-    ? settings.currency
-    : 'custom';
-  const defaultCustomCurrency = defaultCurrencyPreset === 'custom' ? settings.currency : '';
-  const [currencyPreset, setCurrencyPreset] = useState<string>(defaultCurrencyPreset);
-  const [customCurrency, setCustomCurrency] = useState(defaultCustomCurrency);
   const [includeInTotals, setIncludeInTotals] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
 
   const [accountForms, setAccountForms] = useState<Record<string, AccountFormState>>({});
 
   useEffect(() => {
-    const preset = CURRENCY_OPTIONS.includes(settings.currency) ? settings.currency : 'custom';
-    const custom = preset === 'custom' ? settings.currency : '';
-    setCurrencyPreset(preset);
-    setCustomCurrency(custom);
-  }, [settings.currency]);
-
-  useEffect(() => {
     const nextForms = accounts.reduce<Record<string, AccountFormState>>((acc, account) => {
-      const preset = CURRENCY_OPTIONS.includes(account.currency) ? account.currency : 'custom';
       acc[account.id] = {
         balance: formatAmountInput(account.balance.toString()),
-        currencyPreset: preset,
-        customCurrency: preset === 'custom' ? account.currency : '',
         includeInTotals: account.includeInTotals ?? true
       };
       return acc;
@@ -77,14 +57,6 @@ export const AccountsPage = () => {
     }
   };
 
-  const resolveCurrency = (preset: string, custom: string) => {
-    if (preset === 'custom') {
-      const value = custom.trim().toUpperCase();
-      return value;
-    }
-    return preset;
-  };
-
   const handleAdd = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError(null);
@@ -100,25 +72,17 @@ export const AccountsPage = () => {
       return;
     }
 
-    const resolvedCurrency = resolveCurrency(currencyPreset, customCurrency);
-    if (!resolvedCurrency) {
-      setFormError('Please specify a currency');
-      return;
-    }
-
     actions.createAccount({
       name: name.trim(),
       balance: parsedBalance,
       institution: institution.trim() ? institution.trim() : undefined,
-      currency: resolvedCurrency,
+      currency: settings.currency,
       includeInTotals
     });
 
     setName('');
     setInstitution('');
     setInitialBalance('');
-    setCurrencyPreset(defaultCurrencyPreset);
-    setCustomCurrency(defaultCustomCurrency);
     setIncludeInTotals(true);
   };
 
@@ -133,18 +97,10 @@ export const AccountsPage = () => {
         (existingAccount
           ? {
               balance: formatAmountInput(existingAccount.balance.toString()),
-              currencyPreset: CURRENCY_OPTIONS.includes(existingAccount.currency)
-                ? existingAccount.currency
-                : 'custom',
-              customCurrency: CURRENCY_OPTIONS.includes(existingAccount.currency)
-                ? ''
-                : existingAccount.currency,
               includeInTotals: existingAccount.includeInTotals ?? true
             }
           : {
               balance: '',
-              currencyPreset: defaultCurrencyPreset,
-              customCurrency: defaultCustomCurrency,
               includeInTotals: true
             });
 
@@ -169,15 +125,8 @@ export const AccountsPage = () => {
       return;
     }
 
-    const resolvedCurrency = resolveCurrency(form.currencyPreset, form.customCurrency);
-    if (!resolvedCurrency) {
-      setFormError('Please specify a currency for this account');
-      return;
-    }
-
     actions.updateAccount(accountId, {
       balance: parsed,
-      currency: resolvedCurrency,
       includeInTotals: form.includeInTotals
     });
   };
@@ -218,29 +167,11 @@ export const AccountsPage = () => {
                 placeholder="0"
               />
             </label>
-            <label className="block text-slate-300">
-              Currency
-              <div className="mt-1 flex gap-2">
-                <select
-                  value={currencyPreset}
-                  onChange={(event) => setCurrencyPreset(event.target.value)}
-                  className="w-1/2 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
-                >
-                  {[...CURRENCY_OPTIONS, 'custom'].map((option) => (
-                    <option key={option} value={option}>
-                      {option === 'custom' ? 'Custom' : option}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  value={customCurrency}
-                  onChange={(event) => setCustomCurrency(event.target.value.toUpperCase())}
-                  placeholder="Custom"
-                  disabled={currencyPreset !== 'custom'}
-                  className="w-1/2 rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 uppercase text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30 disabled:opacity-40"
-                />
-              </div>
-            </label>
+            <div className="rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-300">
+              <p className="text-xs uppercase text-slate-500">Currency</p>
+              <p className="mt-1 text-base font-semibold text-slate-100">{settings.currency}</p>
+              <p className="text-[11px] text-slate-500">Changing currency is not supported after creation.</p>
+            </div>
           </div>
           <label className="flex items-center justify-between rounded-2xl bg-slate-900/50 px-3 py-3 text-xs text-slate-300">
             <span>Include in totals</span>
@@ -284,12 +215,6 @@ export const AccountsPage = () => {
         <ul className="mt-4 space-y-4 text-sm">
           {accounts.map((account) => {
             const form = accountForms[account.id];
-            const currencyPresetValue =
-              form?.currencyPreset ??
-              (CURRENCY_OPTIONS.includes(account.currency) ? account.currency : 'custom');
-            const customCurrencyValue =
-              form?.customCurrency ??
-              (currencyPresetValue === 'custom' ? account.currency : '');
             const includeValue = form?.includeInTotals ?? account.includeInTotals ?? true;
             const balanceInputValue =
               form?.balance ?? formatAmountInput(account.balance.toString());
@@ -303,6 +228,7 @@ export const AccountsPage = () => {
                       {account.institution ?? 'Custom account'} ﾂｷ Updated{' '}
                       {new Date(account.updatedAt).toLocaleString()}
                     </p>
+                    <p className="text-xs text-slate-500">Currency: {account.currency}</p>
                   </div>
                   <p className="text-sm font-semibold text-emerald-300">
                     {formatAccountValue(account.balance, account.currency)}
@@ -319,40 +245,9 @@ export const AccountsPage = () => {
                         })
                       }
                       inputMode="decimal"
-                      className="mt-1 w-full rounded-3xl border border-slate-600 bg-slate-950 px-6 py-4 text-right text-2xl font-semibold tracking-tight text-slate-50 font-mono focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+                      className="mt-1 w-full rounded-3xl border border-slate-700 bg-slate-900 px-4 py-3 text-right text-xl font-semibold text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
                     />
                   </label>
-                  <div className="text-xs text-slate-300">
-                    Currency
-                    <div className="mt-1 flex gap-2">
-                      <select
-                        value={currencyPresetValue}
-                        onChange={(event) =>
-                          handleAccountInputChange(account.id, {
-                            currencyPreset: event.target.value
-                          })
-                        }
-                        className="w-1/2 rounded-2xl border border-slate-700 bg-slate-900 px-3 py-2 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
-                      >
-                        {[...CURRENCY_OPTIONS, 'custom'].map((option) => (
-                          <option key={option} value={option}>
-                            {option === 'custom' ? 'Custom' : option}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        value={customCurrencyValue}
-                        onChange={(event) =>
-                          handleAccountInputChange(account.id, {
-                            customCurrency: event.target.value.toUpperCase()
-                          })
-                        }
-                        placeholder="Custom"
-                        disabled={(form?.currencyPreset ?? currencyPresetValue) !== 'custom'}
-                        className="w-1/2 rounded-2xl border border-slate-700 bg-slate-900 px-3 py-2 uppercase text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30 disabled:opacity-40"
-                      />
-                    </div>
-                  </div>
                   <div className="flex items-end gap-2">
                     <div className="flex flex-1 flex-col gap-2">
                       <label className="flex items-center justify-between rounded-2xl bg-slate-900/50 px-3 py-2 text-xs text-slate-300">

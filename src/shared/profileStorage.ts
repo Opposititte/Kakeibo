@@ -38,6 +38,26 @@ const queueDocumentDelete = (storageKey: string, profileId?: string) => {
   });
 };
 
+const HYDRATION_TIMEOUT_MS = 7000;
+
+const withTimeout = <T>(promise: Promise<T>, timeoutMs: number, timeoutLabel: string): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      clearTimeout(timer);
+      reject(new Error(timeoutLabel));
+    }, timeoutMs);
+    promise.then(
+      (result) => {
+        clearTimeout(timer);
+        resolve(result);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      }
+    );
+  });
+
 export const setActiveProfileId = (profileId: string) => {
   activeProfileId = profileId || 'default';
 };
@@ -54,7 +74,11 @@ export const getActiveProfileId = () => activeProfileId;
 export const hydrateProfileStorage = async (userId: string, force = false): Promise<void> => {
   if (!userId) return;
   if (!force && lastHydratedUserId === userId) return;
-  const documents = await fetchProfileDocumentsForUser(userId);
+  const documents = await withTimeout(
+    fetchProfileDocumentsForUser(userId),
+    HYDRATION_TIMEOUT_MS,
+    'profile_document_fetch_timeout'
+  );
   documents.forEach((doc) => {
     persistJson(scopedKey(doc.storage_key, doc.profile_id, userId), doc.payload);
   });

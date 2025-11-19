@@ -26,7 +26,7 @@ interface AuthContextValue {
   currentUser: AuthUser | null;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
-  signOut: () => void;
+  signOut: () => Promise<void>;
   setPreferredProfileId: (profileId: string | undefined) => void;
 }
 
@@ -90,10 +90,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     await signInWithEmail(email, password);
   }, []);
 
-  const signOut = useCallback(() => {
-    signOutFromSupabase().catch((error) => {
+  const signOut = useCallback(async () => {
+    setCurrentUser(null);
+    setStatus('ready');
+    try {
+      await signOutFromSupabase();
+    } catch (error) {
       console.error('sign_out_failed', error);
-    });
+    }
   }, []);
 
   const setPreferredProfileId = useCallback(

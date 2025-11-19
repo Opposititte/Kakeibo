@@ -22,9 +22,11 @@ const AppShell = () => {
 const ProfileScopedAppState = ({ children }) => {
     const { activeProfileId } = useProfiles();
     const { setPreferredProfileId } = useAuth();
+    if (activeProfileId) {
+        setActiveProfileId(activeProfileId);
+    }
     useEffect(() => {
         if (activeProfileId) {
-            setActiveProfileId(activeProfileId);
             setPreferredProfileId(activeProfileId);
         }
     }, [activeProfileId, setPreferredProfileId]);

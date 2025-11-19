@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Switch } from '@headlessui/react';
 
-import { useAppState } from '../hooks';
+import { useAppState, useAuth } from '../hooks';
 import type { AllocationPercentages } from '../types';
 import { createId } from '../utils';
 import { ProfileManager } from '../components/ProfileManager';
@@ -17,6 +17,7 @@ export const SettingsPage = () => {
     state: { settings },
     actions
   } = useAppState();
+  const { signOut } = useAuth();
 
   const [currency, setCurrency] = useState(settings.currency);
   const [locale, setLocale] = useState(settings.locale);
@@ -46,6 +47,11 @@ export const SettingsPage = () => {
       }))
     );
   }, [settings.defaultAllocationPercentages]);
+
+  useEffect(() => {
+    setCurrency(settings.currency);
+    setLocale(settings.locale);
+  }, [settings.currency, settings.locale]);
 
   useEffect(() => {
     setTheme(settings.theme);
@@ -121,6 +127,9 @@ export const SettingsPage = () => {
             maxLength={3}
             className="mt-1 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 uppercase text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
           />
+          <p className="mt-1 text-xs text-slate-500">
+            Use the three-letter ISO code (e.g., USD, MXN, PHP).
+          </p>
         </label>
 
         <label className="block text-sm text-slate-300">
@@ -240,12 +249,21 @@ export const SettingsPage = () => {
           </div>
         </section>
 
-        <button
-          type="submit"
-          className="w-full rounded-3xl bg-brand-primary px-6 py-3 text-sm font-semibold uppercase tracking-wider text-white shadow transition hover:bg-brand-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/60"
-        >
-          Save Settings
-        </button>
+        <div className="space-y-3">
+          <button
+            type="submit"
+            className="w-full rounded-3xl bg-brand-primary px-6 py-3 text-sm font-semibold uppercase tracking-wider text-white shadow transition hover:bg-brand-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/60"
+          >
+            Save Settings
+          </button>
+          <button
+            type="button"
+            onClick={signOut}
+            className="w-full rounded-3xl border border-slate-700 px-6 py-3 text-sm font-semibold uppercase tracking-wider text-slate-200 transition hover:border-rose-500/50 hover:text-rose-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
+          >
+            Log Out
+          </button>
+        </div>
 
         {confirmation && (
           <p className="rounded-2xl bg-emerald-500/10 px-4 py-3 text-xs font-semibold text-emerald-300">

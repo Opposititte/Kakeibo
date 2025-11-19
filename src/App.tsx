@@ -157,9 +157,12 @@ const ProfileScopedAppState = ({ children }: { children: React.ReactNode }) => {
   const { activeProfileId } = useProfiles();
   const { setPreferredProfileId } = useAuth();
 
+  if (activeProfileId) {
+    setActiveProfileId(activeProfileId);
+  }
+
   useEffect(() => {
     if (activeProfileId) {
-      setActiveProfileId(activeProfileId);
       setPreferredProfileId(activeProfileId);
     }
   }, [activeProfileId, setPreferredProfileId]);

@@ -1,10 +1,10 @@
 import { DEFAULT_CURRENCY, STORAGE_KEYS, loadProfileJson, persistProfileJson } from '../shared';
-import { createId } from '../utils';
+import { createId, sanitizeCurrencyCode } from '../utils';
 import type { Account } from '../types';
 
 const normalizeAccount = (account: Account): Account => ({
   ...account,
-  currency: account.currency ?? DEFAULT_CURRENCY,
+  currency: sanitizeCurrencyCode(account.currency, DEFAULT_CURRENCY),
   includeInTotals: account.includeInTotals ?? true
 });
 
@@ -26,7 +26,7 @@ export const addAccount = (
     name: input.name.trim(),
     balance: input.balance,
     institution: input.institution?.trim() || undefined,
-    currency: input.currency ?? DEFAULT_CURRENCY,
+    currency: sanitizeCurrencyCode(input.currency, DEFAULT_CURRENCY),
     includeInTotals: input.includeInTotals ?? true,
     createdAt: now,
     updatedAt: now
@@ -52,7 +52,10 @@ export const updateAccountBalance = (
     ...updates,
     name: updates.name?.trim() ?? accounts[index].name,
     institution: updates.institution?.trim() ?? accounts[index].institution,
-    currency: updates.currency ?? accounts[index].currency ?? DEFAULT_CURRENCY,
+    currency: sanitizeCurrencyCode(
+      updates.currency ?? accounts[index].currency,
+      DEFAULT_CURRENCY
+    ),
     includeInTotals: updates.includeInTotals ?? accounts[index].includeInTotals ?? true,
     updatedAt: new Date().toISOString()
   };

@@ -9,6 +9,9 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+const supabaseProjectRef = new URL(supabaseUrl).hostname.split('.')[0];
+export const supabaseAuthStorageKey = `sb-${supabaseProjectRef}-auth-token`;
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,

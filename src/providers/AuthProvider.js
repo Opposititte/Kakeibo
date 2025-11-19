@@ -53,10 +53,15 @@ export const AuthProvider = ({ children }) => {
         }
         await signInWithEmail(email, password);
     }, []);
-    const signOut = useCallback(() => {
-        signOutFromSupabase().catch((error) => {
+    const signOut = useCallback(async () => {
+        setCurrentUser(null);
+        setStatus('ready');
+        try {
+            await signOutFromSupabase();
+        }
+        catch (error) {
             console.error('sign_out_failed', error);
-        });
+        }
     }, []);
     const setPreferredProfileId = useCallback((profileId) => {
         if (!currentUser)

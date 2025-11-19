@@ -1,6 +1,6 @@
 import type { Session, User } from '@supabase/supabase-js';
 
-import { supabase } from '../shared/supabaseClient';
+import { supabase, supabaseAuthStorageKey } from '../shared/supabaseClient';
 import type { AuthUser } from '../types';
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
@@ -67,9 +67,35 @@ export const signInWithEmail = async (
   return mapUserToAuthUser(data.user);
 };
 
+const clearCachedSession = async () => {
+  try {
+    await supabase.auth.signOut({ scope: 'local' });
+  } catch (error) {
+    console.warn('local_scope_sign_out_failed', error);
+  }
+
+  if (typeof window !== 'undefined' && window?.localStorage) {
+    const keysToClear = [
+      supabaseAuthStorageKey,
+      `${supabaseAuthStorageKey}-user`,
+      `${supabaseAuthStorageKey}-code-verifier`
+    ];
+    keysToClear.forEach((key) => {
+      try {
+        window.localStorage.removeItem(key);
+      } catch (storageError) {
+        console.warn('local_storage_clear_failed', { key, storageError });
+      }
+    });
+  }
+};
+
 export const signOutFromSupabase = async (): Promise<void> => {
-  const { error } = await supabase.auth.signOut();
-  throwIfError(error, 'Failed to sign out.');
+  await clearCachedSession();
+  const { error } = await supabase.auth.signOut({ scope: 'global' });
+  if (error) {
+    console.warn('global_sign_out_failed', error);
+  }
 };
 
 export const updatePreferredProfileMetadata = async (

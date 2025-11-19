@@ -28,11 +28,7 @@ import {
 } from '../services/accountService';
 import { processIncomeAllocation } from '../services/allocationService';
 import { appConfig, STORAGE_KEYS, loadProfileJson, persistProfileJson } from '../shared';
-import {
-  createId,
-  getMonthKey,
-  isValidAmount
-} from '../utils';
+import { createId, getMonthKey, isValidAmount, sanitizeCurrencyCode, sanitizeLocale } from '../utils';
 import type {
   Account,
   AllocationPercentages,
@@ -130,14 +126,16 @@ const loadInitialSettings = (): UserSettings => {
   const stored = loadProfileJson<UserSettings>(STORAGE_KEYS.userSettings, DEFAULT_SETTINGS);
   const storedAllocations = stored.defaultAllocationPercentages
     ? sanitizeAllocations(stored.defaultAllocationPercentages)
-    : {};
+    : undefined;
+  const sanitizedCurrency = sanitizeCurrencyCode(stored.currency, DEFAULT_SETTINGS.currency);
+  const sanitizedLocale = sanitizeLocale(stored.locale, DEFAULT_SETTINGS.locale);
   return {
     ...DEFAULT_SETTINGS,
     ...stored,
-    defaultAllocationPercentages: {
-      ...DEFAULT_SETTINGS.defaultAllocationPercentages,
-      ...storedAllocations
-    }
+    currency: sanitizedCurrency,
+    locale: sanitizedLocale,
+    defaultAllocationPercentages:
+      storedAllocations ?? { ...DEFAULT_SETTINGS.defaultAllocationPercentages }
   };
 };
 
@@ -205,15 +203,25 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
 
   const updateSettingsAction = useCallback((updates: Partial<UserSettings>) => {
     setSettings((current) => {
+      const nextCurrency =
+        updates.currency !== undefined
+          ? sanitizeCurrencyCode(updates.currency, current.currency)
+          : current.currency;
+      const nextLocale =
+        updates.locale !== undefined
+          ? sanitizeLocale(updates.locale, current.locale)
+          : current.locale;
+      const nextAllocations =
+        updates.defaultAllocationPercentages !== undefined
+          ? sanitizeAllocations(updates.defaultAllocationPercentages)
+          : current.defaultAllocationPercentages;
+
       const next: UserSettings = {
         ...current,
         ...updates,
-        defaultAllocationPercentages: {
-          ...current.defaultAllocationPercentages,
-          ...(updates.defaultAllocationPercentages
-            ? sanitizeAllocations(updates.defaultAllocationPercentages)
-            : {})
-        }
+        currency: nextCurrency,
+        locale: nextLocale,
+        defaultAllocationPercentages: nextAllocations
       };
       return next;
     });
