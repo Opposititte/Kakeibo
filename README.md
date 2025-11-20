@@ -20,6 +20,8 @@ VITE_SUPABASE_ANON_KEY=your-public-anon-key
 
 Use the same keys in your Vercel/Netlify project settings so authentication works in production.
 
+For enabling cross-device persistence, follow the Supabase checklist in [`docs/supabase.md`](docs/supabase.md) and run the SQL in [`supabase/profile_documents.sql`](supabase/profile_documents.sql).
+
 ### Scripts
 
 - `npm run dev` - start Vite dev server
