@@ -162,14 +162,9 @@ export const signOutFromSupabase = async (userId?: string): Promise<void> => {
   }
 };
 
-export const updatePreferredProfileMetadata = async (
-  profileId: string | undefined
-): Promise<AuthUser | null> => {
-  const { data, error } = await supabase.auth.updateUser({
-    data: {
-      preferredProfileId: profileId ?? null
-    }
-  });
-  throwIfError(error, 'Failed to update preferred profile.');
+export const updatePreferredProfileMetadata = async (): Promise<AuthUser | null> => {
+  console.warn('updatePreferredProfileMetadata is deprecated and no longer calls Supabase.');
+  const { data, error } = await supabase.auth.getUser();
+  throwIfError(error, 'Failed to refresh user.');
   return mapUserToAuthUser(data.user);
 };

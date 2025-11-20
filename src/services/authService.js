@@ -134,12 +134,9 @@ export const signOutFromSupabase = async (userId) => {
         console.warn('global_sign_out_failed', error);
     }
 };
-export const updatePreferredProfileMetadata = async (profileId) => {
-    const { data, error } = await supabase.auth.updateUser({
-        data: {
-            preferredProfileId: profileId ?? null
-        }
-    });
-    throwIfError(error, 'Failed to update preferred profile.');
+export const updatePreferredProfileMetadata = async () => {
+    console.warn('updatePreferredProfileMetadata is deprecated and no longer updates Supabase metadata directly.');
+    const { data, error } = await supabase.auth.getUser();
+    throwIfError(error, 'Failed to refresh user.');
     return mapUserToAuthUser(data.user);
 };

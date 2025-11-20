@@ -20,6 +20,7 @@ export const TransactionList = ({
   showRunningTotal = true,
   emptyMessage
 }: TransactionListProps) => {
+  const normalizedTransactions = Array.isArray(transactions) ? transactions : [];
   const {
     state: { settings, categories }
   } = useAppState();
@@ -35,9 +36,9 @@ export const TransactionList = ({
 
   const ascendingTransactions = useMemo(
     () =>
-      transactions.length === 0
+      normalizedTransactions.length === 0
         ? []
-        : transactions
+        : normalizedTransactions
             .slice()
             .sort(
               (a, b) =>
@@ -58,10 +59,10 @@ export const TransactionList = ({
   }, [ascendingTransactions]);
 
   const sortedTransactions = useMemo(() => {
-    if (transactions.length === 0) {
+    if (normalizedTransactions.length === 0) {
       return [];
     }
-    return transactions
+    return normalizedTransactions
       .slice()
       .sort(
         (a, b) =>

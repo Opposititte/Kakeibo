@@ -4,14 +4,15 @@ import { useMemo } from 'react';
 import { formatCurrency, formatDisplayDate } from '../utils';
 import { useAppState } from '../hooks';
 export const TransactionList = ({ transactions, onEdit, onDelete, showRunningTotal = true, emptyMessage }) => {
+    const normalizedTransactions = Array.isArray(transactions) ? transactions : [];
     const { state: { settings, categories } } = useAppState();
     const categoryLookup = useMemo(() => categories.reduce((acc, category) => {
         acc[category.id] = category.name;
         return acc;
     }, {}), [categories]);
-    const ascendingTransactions = useMemo(() => transactions.length === 0
+    const ascendingTransactions = useMemo(() => normalizedTransactions.length === 0
         ? []
-        : transactions
+        : normalizedTransactions
             .slice()
             .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime() ||
             a.createdAt.localeCompare(b.createdAt)), [transactions]);
@@ -25,10 +26,10 @@ export const TransactionList = ({ transactions, onEdit, onDelete, showRunningTot
         return totals;
     }, [ascendingTransactions]);
     const sortedTransactions = useMemo(() => {
-        if (transactions.length === 0) {
+        if (normalizedTransactions.length === 0) {
             return [];
         }
-        return transactions
+        return normalizedTransactions
             .slice()
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() ||
             b.createdAt.localeCompare(a.createdAt));

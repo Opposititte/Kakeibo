@@ -10,7 +10,8 @@ export const STORAGE_KEYS = {
   lastProfile: 'house-wage-last-profile',
   selectedMonth: 'house-wage-selected-month',
   userAccounts: 'house-wage-user-accounts',
-  activeSession: 'house-wage-active-session'
+  activeSession: 'house-wage-active-session',
+  userPreferredProfile: 'house-wage-user-preferred-profile'
 } as const;
 
 export const DEFAULT_ALLOCATION_PERCENTAGES = {
