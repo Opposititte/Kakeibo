@@ -16,7 +16,7 @@ import {
   SettingsPage,
   TransactionsPage
 } from './pages';
-import { useAuth, useProfiles } from './hooks';
+import { useAppState, useAuth, useProfiles } from './hooks';
 import { setActiveProfileId } from './shared';
 
 const PageContainer = ({ children }: { children: React.ReactNode }) => {
@@ -25,6 +25,19 @@ const PageContainer = ({ children }: { children: React.ReactNode }) => {
       {children}
     </div>
   );
+};
+
+const ThemeController = () => {
+  const {
+    state: { settings }
+  } = useAppState();
+
+  useEffect(() => {
+    const theme = settings.theme ?? 'dark';
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [settings.theme]);
+
+  return null;
 };
 
 const AnimatedRoutes = () => {
@@ -145,6 +158,7 @@ const AnimatedRoutes = () => {
 const AppShell = () => {
   return (
     <>
+      <ThemeController />
       <PageContainer>
         <AnimatedRoutes />
       </PageContainer>

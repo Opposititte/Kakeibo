@@ -1,7 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 
 import { BalanceCard } from '../components/BalanceCard';
-import { CategoryBalances } from '../components/CategoryBalances';
 import { MonthSelector } from '../components/MonthSelector';
 import { TransactionList } from '../components/TransactionList';
 import { useAppState } from '../hooks';
@@ -28,24 +27,12 @@ export const HomePage = () => {
       </header>
 
       <MonthSelector value={selectedMonth} onChange={actions.selectMonth} />
-      <BalanceCard monthlyBalance={monthlyBalance} />
+      <BalanceCard monthlyBalance={monthlyBalance} categoryBalances={categoryBalances} />
 
-      <section className="grid gap-3 sm:grid-cols-2">
-        <Link
-          to="/reports"
-          className="rounded-3xl bg-slate-900/60 p-4 text-sm font-semibold text-slate-200 transition hover:bg-slate-900/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50"
-        >
-          View monthly & yearly reports →
-        </Link>
-        <Link
-          to="/accounts"
-          className="rounded-3xl bg-slate-900/60 p-4 text-sm font-semibold text-slate-200 transition hover:bg-slate-900/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/50"
-        >
-          Manage bank & cash accounts →
-        </Link>
-      </section>
-
-      <section aria-labelledby="recent-transactions">
+      <section
+        aria-labelledby="recent-transactions"
+        className="rounded-3xl border border-white/20 bg-slate-900/60 p-4"
+      >
         <div className="flex items-center justify-between">
           <h2 id="recent-transactions" className="text-base font-semibold text-slate-200">
             Recent transactions
@@ -66,8 +53,6 @@ export const HomePage = () => {
           />
         </div>
       </section>
-
-      <CategoryBalances balances={categoryBalances} />
 
       <Link
         to="/transactions/new"

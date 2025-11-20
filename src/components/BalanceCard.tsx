@@ -1,13 +1,19 @@
 import { formatCurrency } from '../utils';
-import type { MonthlyBalance } from '../types';
+import type { CategoryBalance, MonthlyBalance } from '../types';
+import { CategoryBalances } from './CategoryBalances';
 import { useAppState } from '../hooks';
 
 interface BalanceCardProps {
   monthlyBalance: MonthlyBalance | null;
+  categoryBalances?: CategoryBalance | null;
   variant?: 'default' | 'compact';
 }
 
-export const BalanceCard = ({ monthlyBalance, variant = 'default' }: BalanceCardProps) => {
+export const BalanceCard = ({
+  monthlyBalance,
+  categoryBalances,
+  variant = 'default'
+}: BalanceCardProps) => {
   const {
     state: { settings }
   } = useAppState();
@@ -24,8 +30,8 @@ export const BalanceCard = ({ monthlyBalance, variant = 'default' }: BalanceCard
   const isCompact = variant === 'compact';
 
   const containerClasses = isCompact
-    ? 'rounded-3xl bg-gradient-to-br from-slate-800 to-slate-900 p-4 shadow-md'
-    : 'rounded-3xl bg-gradient-to-br from-slate-800 to-slate-900 p-6 shadow-lg';
+    ? 'rounded-3xl border border-white/20 bg-gradient-to-br from-slate-800 to-slate-900 p-4 shadow-md'
+    : 'rounded-3xl border border-white/20 bg-gradient-to-br from-slate-800 to-slate-900 p-6 shadow-lg';
   const monthHeadingClass = isCompact
     ? 'text-xs font-semibold uppercase tracking-widest text-slate-400'
     : 'text-sm font-semibold uppercase tracking-widest text-slate-400';
@@ -41,6 +47,9 @@ export const BalanceCard = ({ monthlyBalance, variant = 'default' }: BalanceCard
   const subValueClass = isCompact
     ? 'mt-1 text-base font-semibold'
     : 'mt-2 text-lg font-semibold';
+
+  const hasCategoryBalances =
+    categoryBalances && Object.keys(categoryBalances).length > 0;
 
   return (
     <section aria-label="Monthly financial summary" className={containerClasses}>
@@ -77,6 +86,11 @@ export const BalanceCard = ({ monthlyBalance, variant = 'default' }: BalanceCard
           </p>
         </div>
       </div>
+      {hasCategoryBalances && (
+        <div className={sectionSpacing}>
+          <CategoryBalances balances={categoryBalances} variant="embedded" />
+        </div>
+      )}
     </section>
   );
 };

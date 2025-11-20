@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Switch } from '@headlessui/react';
+import { useNavigate } from 'react-router-dom';
 
 import { useAppState, useAuth } from '../hooks';
 import type { AllocationPercentages } from '../types';
@@ -13,6 +14,7 @@ type AllocationRow = {
 };
 
 export const SettingsPage = () => {
+  const navigate = useNavigate();
   const {
     state: { settings },
     actions
@@ -116,16 +118,28 @@ export const SettingsPage = () => {
 
   return (
     <div className="space-y-6 pb-24">
-      <h1 className="text-lg font-semibold text-slate-200">Settings</h1>
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="rounded-full border border-white/20 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-slate-200 transition hover:border-brand-primary/60 hover:text-brand-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40"
+        >
+          Back
+        </button>
+        <h1 className="text-lg font-semibold text-slate-200">Settings</h1>
+      </div>
       <ProfileManager />
-      <form onSubmit={handleSubmit} className="space-y-5 rounded-3xl bg-slate-900/60 p-5">
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-5 rounded-3xl border border-white/20 bg-slate-900/60 p-5"
+      >
         <label className="block text-sm text-slate-300">
           Currency
           <input
             value={currency}
             onChange={(event) => setCurrency(event.target.value.toUpperCase())}
             maxLength={3}
-            className="mt-1 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 uppercase text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+            className="mt-1 w-full rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 uppercase text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
           />
           <p className="mt-1 text-xs text-slate-500">
             Use the three-letter ISO code (e.g., USD, MXN, PHP).
@@ -137,7 +151,7 @@ export const SettingsPage = () => {
           <input
             value={locale}
             onChange={(event) => setLocale(event.target.value)}
-            className="mt-1 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+            className="mt-1 w-full rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
             placeholder="ja-JP"
           />
         </label>
@@ -147,7 +161,7 @@ export const SettingsPage = () => {
           <select
             value={theme}
             onChange={(event) => setTheme(event.target.value as 'dark' | 'light')}
-            className="mt-1 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+            className="mt-1 w-full rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
           >
             <option value="dark">Dark</option>
             <option value="light">Light</option>
@@ -161,11 +175,11 @@ export const SettingsPage = () => {
             onChange={(event) => setMonthlyBudget(event.target.value)}
             inputMode="numeric"
             placeholder="0"
-            className="mt-1 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+            className="mt-1 w-full rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
           />
         </label>
 
-        <div className="rounded-3xl bg-slate-800/40 p-4">
+        <div className="rounded-3xl border border-white/20 bg-slate-800/40 p-4">
           <div className="mb-3 flex items-center justify-between text-sm text-slate-300">
             <span>Enable allocations by default</span>
             <Switch
@@ -187,7 +201,7 @@ export const SettingsPage = () => {
           </p>
         </div>
 
-        <section className="space-y-3 rounded-3xl bg-slate-900/60 p-4">
+        <section className="space-y-3 rounded-3xl border border-white/20 bg-slate-900/60 p-4">
           <header className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-slate-200">
               Allocation percentages
@@ -219,7 +233,7 @@ export const SettingsPage = () => {
                     handleAllocationChange(row.id, { label: event.target.value })
                   }
                   placeholder="Category name"
-                  className="rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+                  className="rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
                 />
                 <input
                   type="number"
@@ -230,7 +244,7 @@ export const SettingsPage = () => {
                   onChange={(event) =>
                     handleAllocationChange(row.id, { percentage: Number(event.target.value) })
                   }
-                  className="rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+                  className="rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
                 />
                 <button
                   type="button"
@@ -259,7 +273,7 @@ export const SettingsPage = () => {
           <button
             type="button"
             onClick={signOut}
-            className="w-full rounded-3xl border border-slate-700 px-6 py-3 text-sm font-semibold uppercase tracking-wider text-slate-200 transition hover:border-rose-500/50 hover:text-rose-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/40"
+            className="w-full rounded-3xl bg-rose-600 px-6 py-3 text-sm font-semibold uppercase tracking-wider text-white shadow transition hover:bg-rose-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/60"
           >
             Log Out
           </button>

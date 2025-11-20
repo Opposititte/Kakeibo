@@ -27,7 +27,7 @@ import {
   updateAccountBalance
 } from '../services/accountService';
 import { processIncomeAllocation } from '../services/allocationService';
-import { appConfig, STORAGE_KEYS, loadProfileJson, persistProfileJson } from '../shared';
+import { appConfig, STORAGE_KEYS, loadProfileJson, persistProfileJson, clearProfileKey } from '../shared';
 import { createId, getMonthKey, isValidAmount, sanitizeCurrencyCode, sanitizeLocale } from '../utils';
 import type {
   Account,
@@ -188,9 +188,10 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
     setMonthlyBalance(buildState(selectedMonth, settings));
   }, [selectedMonth, settings]);
 
-  useEffect(() => {
-    persistProfileJson(STORAGE_KEYS.userSettings, settings);
-  }, [settings]);
+useEffect(() => {
+  persistProfileJson(STORAGE_KEYS.userSettings, settings);
+  clearProfileKey(STORAGE_KEYS.transactionDraft);
+}, [settings]);
 
   useEffect(() => {
     persistProfileJson(STORAGE_KEYS.categories, categories);

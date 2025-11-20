@@ -39,7 +39,7 @@ const CategorySummaryList = ({
       : 'No expense data recorded for this selection.';
 
   return (
-    <div className="rounded-2xl bg-slate-900/50 p-4">
+    <div className="rounded-2xl border border-white/20 bg-slate-900/50 p-4">
       <h3 className="text-sm font-semibold text-slate-200">{title}</h3>
       <ul className="mt-3 space-y-3 text-sm">
         {entries.map((slice) => {
@@ -547,7 +547,7 @@ export const ReportsPage = () => {
             })}
           </div>
 
-          <section className="mt-5 rounded-3xl bg-slate-900/60 p-5 shadow">
+          <section className="mt-5 rounded-3xl border border-white/20 bg-slate-900/60 p-5 shadow">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-xs uppercase text-slate-500">Monthly overview</p>
@@ -559,7 +559,7 @@ export const ReportsPage = () => {
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
-              <div className="min-w-0 rounded-2xl border border-slate-800/70 bg-slate-950/30 p-4">
+              <div className="min-w-0 rounded-2xl border border-white/20 bg-slate-950/30 p-4">
                 <p className="text-xs uppercase text-slate-400">Net balance</p>
                 <p
                   className={`mt-2 text-xl font-semibold sm:text-2xl ${
@@ -570,28 +570,28 @@ export const ReportsPage = () => {
                 </p>
                 <p className="text-xs text-slate-500">Income minus expenses</p>
               </div>
-              <div className="min-w-0 rounded-2xl border border-slate-800/70 bg-slate-950/30 p-4">
+              <div className="min-w-0 rounded-2xl border border-white/20 bg-slate-950/30 p-4">
                 <p className="text-xs uppercase text-slate-400">Income</p>
                 <p className="mt-2 text-xl font-semibold text-emerald-300 sm:text-2xl">
                   {formatCurrency(monthlySummaryIncome, settings.locale, settings.currency)}
                 </p>
                 <p className="text-xs text-slate-500">All deposits</p>
               </div>
-              <div className="min-w-0 rounded-2xl border border-slate-800/70 bg-slate-950/30 p-4">
+              <div className="min-w-0 rounded-2xl border border-white/20 bg-slate-950/30 p-4">
                 <p className="text-xs uppercase text-slate-400">Expenses</p>
                 <p className="mt-2 text-xl font-semibold text-rose-300 sm:text-2xl">
                   {formatCurrency(monthlySummaryExpenses, settings.locale, settings.currency)}
                 </p>
                 <p className="text-xs text-slate-500">All spending</p>
               </div>
-              <div className="min-w-0 rounded-2xl border border-slate-800/70 bg-slate-950/30 p-4">
+              <div className="min-w-0 rounded-2xl border border-white/20 bg-slate-950/30 p-4">
                 <p className="text-xs uppercase text-slate-400">Ending balance</p>
                 <p className="mt-2 text-xl font-semibold text-slate-100 sm:text-2xl">
                   {formatCurrency(monthlySummaryEnding, settings.locale, settings.currency)}
                 </p>
                 <p className="text-xs text-slate-500">After activity</p>
               </div>
-              <div className="min-w-0 rounded-2xl border border-slate-800/70 bg-slate-950/30 p-4">
+              <div className="min-w-0 rounded-2xl border border-white/20 bg-slate-950/30 p-4">
                 <p className="text-xs uppercase text-slate-400">Carry-over</p>
                 <p className="mt-2 text-xl font-semibold text-slate-100 sm:text-2xl">
                   {formatCurrency(monthlySummaryCarryOver, settings.locale, settings.currency)}
@@ -624,7 +624,7 @@ export const ReportsPage = () => {
             </div>
           </section>
 
-          <section className="mt-5 rounded-3xl bg-slate-900/60 p-5 shadow">
+          <section className="mt-5 rounded-3xl border border-white/20 bg-slate-900/60 p-5 shadow">
             <h2 className="text-base font-semibold text-slate-200">Monthly balance history</h2>
             <ul className="mt-4 space-y-3 text-sm">
               {monthlySummaries.map((summary) => (
@@ -666,7 +666,7 @@ export const ReportsPage = () => {
             </ul>
           </section>
 
-          <section className="mt-5 rounded-3xl bg-slate-900/60 p-5 shadow">
+          <section className="mt-5 rounded-3xl border border-white/20 bg-slate-900/60 p-5 shadow">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold text-slate-200">Monthly chart</h2>
               <div className="flex flex-wrap gap-2">
@@ -733,7 +733,7 @@ export const ReportsPage = () => {
             ))}
           </div>
 
-          <section className="mt-5 rounded-3xl bg-slate-900/60 p-5 shadow">
+          <section className="mt-5 rounded-3xl border border-white/20 bg-slate-900/60 p-5 shadow">
             <h2 className="text-base font-semibold text-slate-200">Yearly performance</h2>
             <ul className="mt-4 space-y-3 text-sm">
               {yearlyTotals.map((year) => (
@@ -775,7 +775,7 @@ export const ReportsPage = () => {
             </ul>
           </section>
 
-          <section className="mt-5 rounded-3xl bg-slate-900/60 p-5 shadow">
+          <section className="mt-5 rounded-3xl border border-white/20 bg-slate-900/60 p-5 shadow">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold text-slate-200">Yearly chart</h2>
               <div className="flex flex-wrap gap-2">
@@ -826,7 +826,7 @@ export const ReportsPage = () => {
       )}
 
       {categoryDrilldown && categoryDrilldownData && (
-        <section className="mt-6 rounded-3xl border border-slate-800 bg-slate-950/80 p-5 shadow-lg">
+        <section className="mt-6 rounded-3xl border border-white/20 bg-slate-950/80 p-5 shadow-lg">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-xs uppercase text-slate-500">
@@ -852,14 +852,14 @@ export const ReportsPage = () => {
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-4">
+            <div className="rounded-2xl border border-white/20 bg-slate-900/60 p-4">
               <p className="text-xs uppercase text-slate-400">Total</p>
               <p className="mt-2 text-2xl font-semibold text-slate-50">
                 {formatCurrency(categoryDrilldownData.totalAmount, settings.locale, settings.currency)}
               </p>
               <p className="text-xs text-slate-500">Across this period</p>
             </div>
-            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-4">
+            <div className="rounded-2xl border border-white/20 bg-slate-900/60 p-4">
               <p className="text-xs uppercase text-slate-400">
                 Avg per {categoryDrilldownData.unitLabel}
               </p>
@@ -868,7 +868,7 @@ export const ReportsPage = () => {
               </p>
               <p className="text-xs text-slate-500">Smoothed view</p>
             </div>
-            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-4">
+            <div className="rounded-2xl border border-white/20 bg-slate-900/60 p-4">
               <p className="text-xs uppercase text-slate-400">
                 Top {categoryDrilldownData.unitLabel === 'day' ? 'day' : 'month'}
               </p>
@@ -889,7 +889,7 @@ export const ReportsPage = () => {
                 <p className="mt-2 text-sm text-slate-500">No activity yet</p>
               )}
             </div>
-            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/60 p-4">
+            <div className="rounded-2xl border border-white/20 bg-slate-900/60 p-4">
               <p className="text-xs uppercase text-slate-400">Most recent</p>
               {categoryDrilldownData.recentTransactions.length ? (
                 <>
@@ -914,7 +914,7 @@ export const ReportsPage = () => {
           </div>
 
           <div className="mt-6 grid gap-4 lg:grid-cols-2">
-            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4">
+            <div className="rounded-2xl border border-white/20 bg-slate-900/40 p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-slate-200">
                   Top {categoryDrilldownData.unitLabel === 'day' ? 'days' : 'months'}
@@ -939,7 +939,7 @@ export const ReportsPage = () => {
                 <p className="mt-3 text-xs text-slate-500">No grouped data to display yet.</p>
               )}
             </div>
-            <div className="rounded-2xl border border-slate-800/80 bg-slate-900/40 p-4">
+            <div className="rounded-2xl border border-white/20 bg-slate-900/40 p-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-slate-200">Recent transactions</h3>
                 <span className="text-xs text-slate-500">

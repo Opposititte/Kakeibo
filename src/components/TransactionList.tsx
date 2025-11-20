@@ -99,7 +99,7 @@ export const TransactionList = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -16 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="rounded-3xl bg-slate-900/70 p-4 shadow-sm transition hover:bg-slate-800/80"
+              className="rounded-3xl border border-white/20 bg-slate-900/70 p-4 shadow-sm transition hover:border-slate-700 hover:bg-slate-800/80"
             >
               <div className="flex items-start justify-between">
                 <div>

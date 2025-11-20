@@ -64,12 +64,12 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
   );
   const [categoryId, setCategoryId] = useState(initialCategoryId);
   const [date, setDate] = useState(transaction?.date ?? draft?.date ?? today);
-  const [enableAllocations, setEnableAllocations] = useState(
+  const [enableAllocations, setEnableAllocationsState] = useState(
     mode === 'create'
       ? draft?.enableAllocations ?? settings.autoEnableAllocations
       : false
   );
-  const [allocations, setAllocations] = useState<AllocationPercentages>(
+  const [allocations, setAllocationsState] = useState<AllocationPercentages>(
     draft?.allocations ?? settings.defaultAllocationPercentages
   );
   const [error, setError] = useState<string | null>(null);
@@ -91,26 +91,24 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
   }, [transaction]);
 
   useEffect(() => {
-    if (mode === 'create' && !draft) {
-      setAllocations({ ...settings.defaultAllocationPercentages });
-    }
-  }, [settings.defaultAllocationPercentages, mode, draft]);
+    if (mode !== 'create') return;
+    setAllocationsState({ ...settings.defaultAllocationPercentages });
+  }, [settings.defaultAllocationPercentages, mode]);
 
   useEffect(() => {
-    if (mode === 'create' && !draft) {
-      setEnableAllocations(settings.autoEnableAllocations);
-    }
-  }, [settings.autoEnableAllocations, mode, draft]);
+    if (mode !== 'create') return;
+    setEnableAllocationsState(settings.autoEnableAllocations);
+  }, [settings.autoEnableAllocations, mode]);
 
   useEffect(() => {
     if (mode === 'create' && Object.keys(allocations).length === 0 && enableAllocations) {
-      setEnableAllocations(false);
+      setEnableAllocationsState(false);
     }
   }, [allocations, enableAllocations, mode]);
 
   useEffect(() => {
     if (type !== 'income' && enableAllocations) {
-      setEnableAllocations(false);
+      setEnableAllocationsState(false);
     }
   }, [type, enableAllocations]);
 
@@ -224,6 +222,14 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
     }
   };
 
+  const handleEnableAllocationsChange = (value: boolean) => {
+    setEnableAllocationsState(value);
+  };
+
+  const handleAllocationsChange = (next: AllocationPercentages) => {
+    setAllocationsState(next);
+  };
+
   return (
     <>
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -240,7 +246,7 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
         </label>
       </div>
 
-      <div className="flex items-center gap-2 rounded-3xl bg-slate-900/60 p-2">
+      <div className="flex items-center gap-2 rounded-3xl border border-white/20 bg-slate-900/60 p-2">
         {transactionTypes.map((option) => (
           <button
             key={option.value}
@@ -263,7 +269,7 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           placeholder="Add a note"
-          className="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+          className="mt-2 w-full rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
         />
       </label>
 
@@ -274,7 +280,7 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
             value={categoryId}
             onChange={(event) => setCategoryId(event.target.value)}
             disabled={!currentCategories.length}
-            className="w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30 disabled:cursor-not-allowed disabled:text-slate-500"
+            className="w-full rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30 disabled:cursor-not-allowed disabled:text-slate-500"
           >
             {currentCategories.length === 0 ? (
               <option value="">No categories available</option>
@@ -307,12 +313,12 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
           type="date"
           value={date}
           onChange={(event) => setDate(event.target.value)}
-          className="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+          className="mt-2 w-full rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
         />
       </label>
 
       {mode === 'create' && type === 'income' && (
-        <div className="rounded-3xl bg-slate-900/60 p-4">
+        <div className="rounded-3xl border border-white/20 bg-slate-900/60 p-4">
           <div className="mb-3 flex items-center justify-between text-sm text-slate-300">
             <div className="flex items-center gap-2">
               <span>Enable allocation</span>
@@ -326,7 +332,7 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
             </div>
             <Switch
               checked={enableAllocations}
-              onChange={setEnableAllocations}
+              onChange={handleEnableAllocationsChange}
               className={`relative inline-flex h-6 w-12 items-center rounded-full transition ${
                 enableAllocations ? 'bg-brand-primary' : 'bg-slate-700'
               }`}
@@ -346,7 +352,7 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
           ) : (
             <AllocationInputs
               value={allocations}
-              onChange={setAllocations}
+              onChange={handleAllocationsChange}
               disabled={!enableAllocations}
             />
           )}

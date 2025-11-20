@@ -92,4 +92,9 @@
   :root[data-theme='light'] .text-slate-600 {
     color: #64748b !important;
   }
+
+  :root[data-theme='light'] .border-white\/20 {
+    border-color: rgba(15, 23, 42, 0.15) !important;
+  }
+
 }

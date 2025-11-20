@@ -15,7 +15,6 @@ export const AccountsPage = () => {
   } = useAppState();
 
   const [name, setName] = useState('');
-  const [institution, setInstitution] = useState('');
   const [initialBalance, setInitialBalance] = useState('');
   const [includeInTotals, setIncludeInTotals] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
@@ -75,13 +74,11 @@ export const AccountsPage = () => {
     actions.createAccount({
       name: name.trim(),
       balance: parsedBalance,
-      institution: institution.trim() ? institution.trim() : undefined,
       currency: settings.currency,
       includeInTotals
     });
 
     setName('');
-    setInstitution('');
     setInitialBalance('');
     setIncludeInTotals(true);
   };
@@ -133,7 +130,7 @@ export const AccountsPage = () => {
 
   return (
     <div className="space-y-6 pb-24">
-      <section className="rounded-3xl bg-slate-900/60 p-5 shadow">
+      <section className="rounded-3xl border border-white/20 bg-slate-900/60 p-5 shadow">
         <h1 className="text-lg font-semibold text-slate-200">Accounts</h1>
         <form onSubmit={handleAdd} className="mt-4 space-y-4 text-sm">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -142,37 +139,28 @@ export const AccountsPage = () => {
               <input
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                className="mt-1 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+                className="mt-1 w-full rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
                 placeholder="Example: Main checking"
               />
             </label>
-            <label className="block text-slate-300">
-              Institution (optional)
-              <input
-                value={institution}
-                onChange={(event) => setInstitution(event.target.value)}
-                className="mt-1 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
-                placeholder="Bank name"
-              />
-            </label>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="block text-slate-300">
-              Starting balance
-              <input
-                value={initialBalance}
-                onChange={(event) => setInitialBalance(formatAmountInput(event.target.value))}
-                inputMode="decimal"
-                className="mt-1 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
-                placeholder="0"
-              />
-            </label>
-            <div className="rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-300">
+            <div className="rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-sm text-slate-300">
               <p className="text-xs uppercase text-slate-500">Currency</p>
               <p className="mt-1 text-base font-semibold text-slate-100">{settings.currency}</p>
-              <p className="text-[11px] text-slate-500">Changing currency is not supported after creation.</p>
+              <p className="text-[11px] text-slate-500">
+                All accounts use your default currency.
+              </p>
             </div>
           </div>
+          <label className="block text-slate-300">
+            Starting balance
+            <input
+              value={initialBalance}
+              onChange={(event) => setInitialBalance(formatAmountInput(event.target.value))}
+              inputMode="decimal"
+              className="mt-1 w-full rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+              placeholder="0"
+            />
+          </label>
           <label className="flex items-center justify-between rounded-2xl bg-slate-900/50 px-3 py-3 text-xs text-slate-300">
             <span>Include in totals</span>
             <input
@@ -194,7 +182,7 @@ export const AccountsPage = () => {
         </form>
       </section>
 
-      <section className="rounded-3xl bg-slate-900/60 p-5 shadow">
+      <section className="rounded-3xl border border-white/20 bg-slate-900/60 p-5 shadow">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-base font-semibold text-slate-200">Balances</h2>
           <div className="text-xs text-slate-400">
@@ -220,13 +208,13 @@ export const AccountsPage = () => {
               form?.balance ?? formatAmountInput(account.balance.toString());
 
             return (
-              <li key={account.id} className="rounded-2xl bg-slate-900/70 p-4">
+              <li key={account.id} className="rounded-2xl border border-white/20 bg-slate-900/70 p-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-semibold text-slate-100">{account.name}</p>
-                    <p className="text-xs text-slate-400">
-                      {account.institution ?? 'Custom account'} ﾂｷ Updated{' '}
-                      {new Date(account.updatedAt).toLocaleString()}
+                    <p className="text-sm font-semibold text-slate-100">{account.name}</p>                    <p className="text-xs text-slate-400">
+
+                      Updated {new Date(account.updatedAt).toLocaleString()}
+
                     </p>
                     <p className="text-xs text-slate-500">Currency: {account.currency}</p>
                   </div>
@@ -245,7 +233,7 @@ export const AccountsPage = () => {
                         })
                       }
                       inputMode="decimal"
-                      className="mt-1 w-full rounded-3xl border border-slate-700 bg-slate-900 px-4 py-3 text-right text-xl font-semibold text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+                      className="mt-1 w-full rounded-3xl border border-white/20 bg-slate-900 px-4 py-3 text-right text-xl font-semibold text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
                     />
                   </label>
                   <div className="flex items-end gap-2">
@@ -273,7 +261,15 @@ export const AccountsPage = () => {
                         </button>
                         <button
                           type="button"
-                          onClick={() => actions.deleteAccount(account.id)}
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                'Delete this account? This action cannot be undone.'
+                              )
+                            ) {
+                              actions.deleteAccount(account.id);
+                            }
+                          }}
                           className="flex-1 rounded-2xl bg-rose-500/10 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-rose-300 hover:bg-rose-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50"
                         >
                           Delete

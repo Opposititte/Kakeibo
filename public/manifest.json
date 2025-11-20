@@ -1,6 +1,6 @@
 {
-  "name": "House Wage - Budget Tracker",
-  "short_name": "House Wage",
+  "name": "家計簿",
+  "short_name": "家計簿",
   "description": "Monthly household budget tracking application",
   "start_url": "/",
   "display": "standalone",

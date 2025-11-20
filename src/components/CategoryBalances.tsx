@@ -6,11 +6,12 @@ import { useAppState } from '../hooks';
 
 interface CategoryBalancesProps {
   balances: CategoryBalance;
+  variant?: 'standalone' | 'embedded';
 }
 
 type AdjustmentMode = 'deposit' | 'withdraw';
 
-export const CategoryBalances = ({ balances }: CategoryBalancesProps) => {
+export const CategoryBalances = ({ balances, variant = 'standalone' }: CategoryBalancesProps) => {
   const {
     state: { settings, categories },
     actions: { adjustCategoryBalance, transferCategoryBalance }
@@ -109,11 +110,14 @@ export const CategoryBalances = ({ balances }: CategoryBalancesProps) => {
       </option>
     ));
 
+  const containerClasses =
+    variant === 'embedded'
+      ? 'rounded-2xl border border-white/10 bg-slate-900/40 p-4'
+      : 'rounded-3xl border border-white/20 bg-slate-900/60 p-4 shadow';
+  const ContainerTag = (variant === 'embedded' ? 'div' : 'section') as keyof JSX.IntrinsicElements;
+
   return (
-    <section
-      aria-label="Allocation category balances"
-      className="rounded-3xl bg-slate-900/60 p-4 shadow"
-    >
+    <ContainerTag aria-label="Allocation category balances" className={containerClasses}>
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-slate-200">Category Balances</h2>
         <button
@@ -285,6 +289,6 @@ export const CategoryBalances = ({ balances }: CategoryBalancesProps) => {
         </form>
         </div>
       )}
-    </section>
+    </ContainerTag>
   );
 };
