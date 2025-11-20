@@ -313,7 +313,7 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
           type="date"
           value={date}
           onChange={(event) => setDate(event.target.value)}
-          className="mt-2 w-full max-w-[11rem] rounded-2xl border border-white/20 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+          className="mt-2 w-[11rem] max-w-full rounded-2xl border border-white/20 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
         />
       </label>
 
