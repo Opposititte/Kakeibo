@@ -29,6 +29,69 @@ const throwIfError = (error: { message?: string } | null, fallbackMessage: strin
   }
 };
 
+const explicitLogoutStorageKey = `${supabaseAuthStorageKey}-explicit-logout`;
+
+type ExplicitLogoutPayload = {
+  userId: string;
+  at: number;
+};
+
+const readExplicitLogout = (): ExplicitLogoutPayload | null => {
+  if (typeof window === 'undefined' || !window?.localStorage) {
+    return null;
+  }
+  const raw = window.localStorage.getItem(explicitLogoutStorageKey);
+  if (!raw) {
+    return null;
+  }
+  try {
+    return JSON.parse(raw) as ExplicitLogoutPayload;
+  } catch (error) {
+    console.warn('explicit_logout_read_failed', error);
+    return null;
+  }
+};
+
+const writeExplicitLogout = (payload: ExplicitLogoutPayload | null) => {
+  if (typeof window === 'undefined' || !window?.localStorage) {
+    return;
+  }
+  try {
+    if (!payload) {
+      window.localStorage.removeItem(explicitLogoutStorageKey);
+    } else {
+      window.localStorage.setItem(explicitLogoutStorageKey, JSON.stringify(payload));
+    }
+  } catch (error) {
+    console.warn('explicit_logout_write_failed', error);
+  }
+};
+
+const rememberExplicitLogout = (userId: string | undefined) => {
+  if (!userId) {
+    return;
+  }
+  writeExplicitLogout({ userId, at: Date.now() });
+};
+
+export const clearExplicitLogoutFlag = (userId: string | undefined) => {
+  const payload = readExplicitLogout();
+  if (!payload) {
+    return;
+  }
+  if (!userId || payload.userId === userId) {
+    writeExplicitLogout(null);
+  }
+};
+
+export const wasExplicitlyLoggedOut = (userId: string | undefined): boolean => {
+  if (!userId) {
+    return false;
+  }
+  const payload = readExplicitLogout();
+  return Boolean(payload && payload.userId === userId);
+};
+
 export const fetchCurrentAuthUser = async (): Promise<AuthUser | null> => {
   const { data, error } = await supabase.auth.getSession();
   throwIfError(error, 'Failed to fetch current session.');
@@ -90,7 +153,8 @@ const clearCachedSession = async () => {
   }
 };
 
-export const signOutFromSupabase = async (): Promise<void> => {
+export const signOutFromSupabase = async (userId?: string): Promise<void> => {
+  rememberExplicitLogout(userId);
   await clearCachedSession();
   const { error } = await supabase.auth.signOut({ scope: 'global' });
   if (error) {

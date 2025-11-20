@@ -19,6 +19,61 @@ const throwIfError = (error, fallbackMessage) => {
         throw new Error(error.message || fallbackMessage);
     }
 };
+const explicitLogoutStorageKey = `${supabaseAuthStorageKey}-explicit-logout`;
+const readExplicitLogout = () => {
+    if (typeof window === 'undefined' || !(window === null || window === void 0 ? void 0 : window.localStorage)) {
+        return null;
+    }
+    const raw = window.localStorage.getItem(explicitLogoutStorageKey);
+    if (!raw) {
+        return null;
+    }
+    try {
+        return JSON.parse(raw);
+    }
+    catch (error) {
+        console.warn('explicit_logout_read_failed', error);
+        return null;
+    }
+};
+const writeExplicitLogout = (payload) => {
+    if (typeof window === 'undefined' || !(window === null || window === void 0 ? void 0 : window.localStorage)) {
+        return;
+    }
+    try {
+        if (!payload) {
+            window.localStorage.removeItem(explicitLogoutStorageKey);
+        }
+        else {
+            window.localStorage.setItem(explicitLogoutStorageKey, JSON.stringify(payload));
+        }
+    }
+    catch (error) {
+        console.warn('explicit_logout_write_failed', error);
+    }
+};
+const rememberExplicitLogout = (userId) => {
+    if (!userId) {
+        return;
+    }
+    writeExplicitLogout({ userId, at: Date.now() });
+};
+export const clearExplicitLogoutFlag = (userId) => {
+    const payload = readExplicitLogout();
+    if (!payload) {
+        return;
+    }
+    if (!userId || payload.userId === userId) {
+        writeExplicitLogout(null);
+    }
+};
+export const wasExplicitlyLoggedOut = (userId) => {
+    if (!userId) {
+        return false;
+    }
+    const payload = readExplicitLogout();
+    return Boolean((payload === null || payload === void 0 ? void 0 : payload.userId) === userId);
+};
 export const fetchCurrentAuthUser = async () => {
     const { data, error } = await supabase.auth.getSession();
     throwIfError(error, 'Failed to fetch current session.');
@@ -71,7 +126,8 @@ const clearCachedSession = async () => {
         });
     }
 };
-export const signOutFromSupabase = async () => {
+export const signOutFromSupabase = async (userId) => {
+    rememberExplicitLogout(userId);
     await clearCachedSession();
     const { error } = await supabase.auth.signOut({ scope: 'global' });
     if (error) {

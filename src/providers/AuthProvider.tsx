@@ -10,12 +10,14 @@ import type { ReactNode } from 'react';
 
 import type { AuthUser } from '../types';
 import {
+  clearExplicitLogoutFlag,
   fetchCurrentAuthUser,
   signInWithEmail,
   signOutFromSupabase,
   signUpWithEmail,
   subscribeToAuthChanges,
-  updatePreferredProfileMetadata
+  updatePreferredProfileMetadata,
+  wasExplicitlyLoggedOut
 } from '../services/authService';
 
 type AuthStatus = 'loading' | 'ready';
@@ -47,6 +49,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const bootstrap = async () => {
       try {
         const user = await fetchCurrentAuthUser();
+        if (user && wasExplicitlyLoggedOut(user.id)) {
+          await signOutFromSupabase(user.id);
+          return;
+        }
+        if (user?.id) {
+          clearExplicitLogoutFlag(user.id);
+        }
         if (isMounted) {
           setCurrentUser(user);
         }
@@ -61,6 +70,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     bootstrap();
 
     const unsubscribe = subscribeToAuthChanges((user) => {
+      if (user?.id) {
+        clearExplicitLogoutFlag(user.id);
+      }
       setCurrentUser(user);
       setStatus('ready');
     });
@@ -91,14 +103,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const signOut = useCallback(async () => {
+    const userId = currentUser?.id;
     setCurrentUser(null);
     setStatus('ready');
     try {
-      await signOutFromSupabase();
+      await signOutFromSupabase(userId);
     } catch (error) {
       console.error('sign_out_failed', error);
     }
-  }, []);
+  }, [currentUser?.id]);
 
   const setPreferredProfileId = useCallback(
     (profileId: string | undefined) => {

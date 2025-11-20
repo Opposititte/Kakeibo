@@ -1,6 +1,6 @@
 import { jsx as _jsx } from "react/jsx-runtime";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { fetchCurrentAuthUser, signInWithEmail, signOutFromSupabase, signUpWithEmail, subscribeToAuthChanges, updatePreferredProfileMetadata } from '../services/authService';
+import { clearExplicitLogoutFlag, fetchCurrentAuthUser, signInWithEmail, signOutFromSupabase, signUpWithEmail, subscribeToAuthChanges, updatePreferredProfileMetadata, wasExplicitlyLoggedOut } from '../services/authService';
 const AuthContext = createContext(null);
 const normalizeEmail = (email) => email.trim().toLowerCase();
 const MIN_PASSWORD_LENGTH = 8;
@@ -13,6 +13,13 @@ export const AuthProvider = ({ children }) => {
         const bootstrap = async () => {
             try {
                 const user = await fetchCurrentAuthUser();
+                if (user && wasExplicitlyLoggedOut(user.id)) {
+                    await signOutFromSupabase(user.id);
+                    return;
+                }
+                if (user?.id) {
+                    clearExplicitLogoutFlag(user.id);
+                }
                 if (isMounted) {
                     setCurrentUser(user);
                 }
@@ -28,6 +35,9 @@ export const AuthProvider = ({ children }) => {
         };
         bootstrap();
         const unsubscribe = subscribeToAuthChanges((user) => {
+            if (user?.id) {
+                clearExplicitLogoutFlag(user.id);
+            }
             setCurrentUser(user);
             setStatus('ready');
         });
@@ -54,15 +64,16 @@ export const AuthProvider = ({ children }) => {
         await signInWithEmail(email, password);
     }, []);
     const signOut = useCallback(async () => {
+        const userId = currentUser?.id;
         setCurrentUser(null);
         setStatus('ready');
         try {
-            await signOutFromSupabase();
+            await signOutFromSupabase(userId);
         }
         catch (error) {
             console.error('sign_out_failed', error);
         }
-    }, []);
+    }, [currentUser?.id]);
     const setPreferredProfileId = useCallback((profileId) => {
         if (!currentUser)
             return;
