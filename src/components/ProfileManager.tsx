@@ -73,7 +73,7 @@ export const ProfileManager = () => {
   };
 
   return (
-    <section className="space-y-4 rounded-3xl bg-slate-900/60 p-5">
+    <section className="space-y-4 rounded-3xl border border-white/20 bg-slate-900/60 p-5">
       <header>
         <h2 className="text-base font-semibold text-slate-200">Profiles</h2>
         <p className="text-sm text-slate-400">
@@ -88,7 +88,7 @@ export const ProfileManager = () => {
             value={newProfileName}
             onChange={(event) => setNewProfileName(event.target.value)}
             placeholder="e.g. Parents"
-            className="mt-2 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+            className="mt-2 w-full rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
           />
         </label>
         <button
@@ -104,7 +104,7 @@ export const ProfileManager = () => {
           const isActive = profile.id === activeProfileId;
           const isEditing = editingProfileId === profile.id;
           return (
-            <div key={profile.id} className="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+            <div key={profile.id} className="rounded-2xl border border-white/20 bg-slate-900/70 p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="text-sm font-semibold text-slate-200">{profile.name}</p>
@@ -146,7 +146,7 @@ export const ProfileManager = () => {
                     <input
                       value={editingName}
                       onChange={(event) => setEditingName(event.target.value)}
-                      className="mt-1 w-full rounded-2xl border border-slate-700 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+                      className="mt-1 w-full rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
                     />
                   </label>
                   <div className="flex gap-2 text-xs font-semibold uppercase tracking-wider">
