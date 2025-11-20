@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState
 } from 'react';
 import type { ReactNode } from 'react';
@@ -43,6 +44,22 @@ const isValidEmail = (email: string) => /\S+@\S+\.\S+/.test(email);
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const pendingPreferredProfileIdRef = useRef<string | undefined>(undefined);
+  const preferredProfileUpdateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastSyncedPreferredProfileIdRef = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    lastSyncedPreferredProfileIdRef.current = currentUser?.preferredProfileId;
+  }, [currentUser?.preferredProfileId]);
+
+  useEffect(
+    () => () => {
+      if (preferredProfileUpdateTimerRef.current) {
+        clearTimeout(preferredProfileUpdateTimerRef.current);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     let isMounted = true;
@@ -113,15 +130,47 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [currentUser?.id]);
 
+  const flushPreferredProfileUpdate = useCallback(async () => {
+    if (!currentUser) {
+      return;
+    }
+    const pendingProfileId = pendingPreferredProfileIdRef.current;
+    if (
+      typeof pendingProfileId === 'undefined' ||
+      pendingProfileId === lastSyncedPreferredProfileIdRef.current
+    ) {
+      return;
+    }
+    pendingPreferredProfileIdRef.current = undefined;
+    try {
+      await updatePreferredProfileMetadata(pendingProfileId);
+      lastSyncedPreferredProfileIdRef.current = pendingProfileId;
+    } catch (error) {
+      console.error('preferred_profile_update_failed', error);
+    }
+  }, [currentUser]);
+
+  const schedulePreferredProfileUpdate = useCallback(() => {
+    if (preferredProfileUpdateTimerRef.current) {
+      clearTimeout(preferredProfileUpdateTimerRef.current);
+    }
+    preferredProfileUpdateTimerRef.current = setTimeout(() => {
+      preferredProfileUpdateTimerRef.current = null;
+      void flushPreferredProfileUpdate();
+    }, 750);
+  }, [flushPreferredProfileUpdate]);
+
   const setPreferredProfileId = useCallback(
     (profileId: string | undefined) => {
       if (!currentUser) return;
+      const alreadySynced = lastSyncedPreferredProfileIdRef.current === profileId;
       setCurrentUser((prev) => (prev ? { ...prev, preferredProfileId: profileId } : prev));
-      updatePreferredProfileMetadata(profileId).catch((error) => {
-        console.error('preferred_profile_update_failed', error);
-      });
+      pendingPreferredProfileIdRef.current = profileId;
+      if (!alreadySynced) {
+        schedulePreferredProfileUpdate();
+      }
     },
-    [currentUser]
+    [currentUser, schedulePreferredProfileUpdate]
   );
 
   const contextValue = useMemo<AuthContextValue>(
