@@ -1,5 +1,6 @@
 import { supabase } from '../shared/supabaseClient';
 const TABLE_NAME = 'profile_documents';
+const PAGE_SIZE = 200;
 const handleError = (error, context) => {
     if (error) {
         console.error(`[profile_documents] ${context}`, error);
@@ -7,12 +8,27 @@ const handleError = (error, context) => {
     }
 };
 export const fetchProfileDocumentsForUser = async (userId) => {
-    const { data, error } = await supabase
-        .from(TABLE_NAME)
-        .select('user_id, profile_id, storage_key, payload, updated_at')
-        .eq('user_id', userId);
-    handleError(error, 'Failed to load profile documents');
-    return data ?? [];
+    const results = [];
+    let from = 0;
+    while (true) {
+        const to = from + PAGE_SIZE - 1;
+        const { data, error } = await supabase
+            .from(TABLE_NAME)
+            .select('user_id, profile_id, storage_key, payload, updated_at')
+            .eq('user_id', userId)
+            .order('updated_at', { ascending: true, nullsFirst: false })
+            .range(from, to);
+        handleError(error, 'Failed to load profile documents');
+        if (!data?.length) {
+            break;
+        }
+        results.push(...data);
+        if (data.length < PAGE_SIZE) {
+            break;
+        }
+        from += PAGE_SIZE;
+    }
+    return results;
 };
 export const upsertProfileDocument = async (row) => {
     const { error } = await supabase.from(TABLE_NAME).upsert({

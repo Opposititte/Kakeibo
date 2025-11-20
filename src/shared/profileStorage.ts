@@ -38,7 +38,7 @@ const queueDocumentDelete = (storageKey: string, profileId?: string) => {
   });
 };
 
-const HYDRATION_TIMEOUT_MS = 7000;
+const HYDRATION_TIMEOUT_MS = 12000;
 
 const withTimeout = <T>(promise: Promise<T>, timeoutMs: number, timeoutLabel: string): Promise<T> =>
   new Promise<T>((resolve, reject) => {

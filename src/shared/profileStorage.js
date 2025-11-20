@@ -33,7 +33,7 @@ const queueDocumentDelete = (storageKey, profileId) => {
         console.error('profile_document_delete_failed', error);
     });
 };
-const HYDRATION_TIMEOUT_MS = 7000;
+const HYDRATION_TIMEOUT_MS = 12000;
 const withTimeout = (promise, timeoutMs, timeoutLabel) => new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
         clearTimeout(timer);
