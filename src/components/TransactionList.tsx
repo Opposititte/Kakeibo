@@ -33,23 +33,17 @@ export const TransactionList = ({
     [categories]
   );
 
-  if (!transactions.length) {
-    return (
-      <div className="rounded-3xl bg-slate-900/60 p-6 text-center text-sm text-slate-400">
-        {emptyMessage ?? 'No transactions recorded this month.'}
-      </div>
-    );
-  }
-
   const ascendingTransactions = useMemo(
     () =>
-      transactions
-        .slice()
-        .sort(
-          (a, b) =>
-            new Date(a.date).getTime() - new Date(b.date).getTime() ||
-            a.createdAt.localeCompare(b.createdAt)
-        ),
+      transactions.length === 0
+        ? []
+        : transactions
+            .slice()
+            .sort(
+              (a, b) =>
+                new Date(a.date).getTime() - new Date(b.date).getTime() ||
+                a.createdAt.localeCompare(b.createdAt)
+            ),
     [transactions]
   );
 
@@ -63,17 +57,26 @@ export const TransactionList = ({
     return totals;
   }, [ascendingTransactions]);
 
-  const sortedTransactions = useMemo(
-    () =>
-      transactions
-        .slice()
-        .sort(
-          (a, b) =>
-            new Date(b.date).getTime() - new Date(a.date).getTime() ||
-            b.createdAt.localeCompare(a.createdAt)
-        ),
-    [transactions]
-  );
+  const sortedTransactions = useMemo(() => {
+    if (transactions.length === 0) {
+      return [];
+    }
+    return transactions
+      .slice()
+      .sort(
+        (a, b) =>
+          new Date(b.date).getTime() - new Date(a.date).getTime() ||
+          b.createdAt.localeCompare(a.createdAt)
+      );
+  }, [transactions]);
+
+  if (!sortedTransactions.length) {
+    return (
+      <div className="rounded-3xl bg-slate-900/60 p-6 text-center text-sm text-slate-400">
+        {emptyMessage ?? 'No transactions recorded this month.'}
+      </div>
+    );
+  }
 
   return (
     <motion.ul layout className="space-y-3">

@@ -9,13 +9,12 @@ export const TransactionList = ({ transactions, onEdit, onDelete, showRunningTot
         acc[category.id] = category.name;
         return acc;
     }, {}), [categories]);
-    if (!transactions.length) {
-        return (_jsx("div", { className: "rounded-3xl bg-slate-900/60 p-6 text-center text-sm text-slate-400", children: emptyMessage ?? 'No transactions recorded this month.' }));
-    }
-    const ascendingTransactions = useMemo(() => transactions
-        .slice()
-        .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime() ||
-        a.createdAt.localeCompare(b.createdAt)), [transactions]);
+    const ascendingTransactions = useMemo(() => transactions.length === 0
+        ? []
+        : transactions
+            .slice()
+            .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime() ||
+            a.createdAt.localeCompare(b.createdAt)), [transactions]);
     const runningTotalMap = useMemo(() => {
         const totals = new Map();
         let running = 0;
@@ -25,10 +24,18 @@ export const TransactionList = ({ transactions, onEdit, onDelete, showRunningTot
         });
         return totals;
     }, [ascendingTransactions]);
-    const sortedTransactions = useMemo(() => transactions
-        .slice()
-        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() ||
-        b.createdAt.localeCompare(a.createdAt)), [transactions]);
+    const sortedTransactions = useMemo(() => {
+        if (transactions.length === 0) {
+            return [];
+        }
+        return transactions
+            .slice()
+            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() ||
+            b.createdAt.localeCompare(a.createdAt));
+    }, [transactions]);
+    if (!sortedTransactions.length) {
+        return (_jsx("div", { className: "rounded-3xl bg-slate-900/60 p-6 text-center text-sm text-slate-400", children: emptyMessage ?? 'No transactions recorded this month.' }));
+    }
     return (_jsx(motion.ul, { layout: true, className: "space-y-3", children: _jsx(AnimatePresence, { initial: false, children: sortedTransactions.map((transaction) => {
                 const isIncome = transaction.amount > 0;
                 const amountLabel = formatCurrency(Math.abs(transaction.amount), settings.locale, settings.currency);

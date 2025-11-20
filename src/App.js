@@ -30,15 +30,19 @@ const AppShell = () => {
 };
 const ProfileScopedAppState = ({ children }) => {
     const { activeProfileId } = useProfiles();
-    const { setPreferredProfileId } = useAuth();
-    if (activeProfileId) {
-        setActiveProfileId(activeProfileId);
-    }
+    const { currentUser, setPreferredProfileId } = useAuth();
     useEffect(() => {
         if (activeProfileId) {
-            setPreferredProfileId(activeProfileId);
+            setActiveProfileId(activeProfileId);
         }
-    }, [activeProfileId, setPreferredProfileId]);
+    }, [activeProfileId]);
+    useEffect(() => {
+        if (!activeProfileId)
+            return;
+        if (currentUser?.preferredProfileId === activeProfileId)
+            return;
+        setPreferredProfileId(activeProfileId);
+    }, [activeProfileId, currentUser?.preferredProfileId, setPreferredProfileId]);
     if (!activeProfileId) {
         return null;
     }
