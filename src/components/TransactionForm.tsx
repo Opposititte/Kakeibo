@@ -309,12 +309,14 @@ export const TransactionForm = ({ mode, transaction, onSuccess }: TransactionFor
 
       <label className="block text-sm text-slate-300">
         Date
-        <input
-          type="date"
-          value={date}
-          onChange={(event) => setDate(event.target.value)}
-          className="mt-2 w-[11rem] max-w-full rounded-2xl border border-white/20 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
-        />
+        <div className="mt-2 inline-flex">
+          <input
+            type="date"
+            value={date}
+            onChange={(event) => setDate(event.target.value)}
+            className="w-36 max-w-full rounded-2xl border border-white/20 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30 sm:w-44"
+          />
+        </div>
       </label>
 
       {mode === 'create' && type === 'income' && (
