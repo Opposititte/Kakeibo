@@ -21,7 +21,7 @@ const throwIfError = (error, fallbackMessage) => {
 };
 const explicitLogoutStorageKey = `${supabaseAuthStorageKey}-explicit-logout`;
 const readExplicitLogout = () => {
-    if (typeof window === 'undefined' || !(window === null || window === void 0 ? void 0 : window.localStorage)) {
+    if (typeof window === 'undefined' || !window?.localStorage) {
         return null;
     }
     const raw = window.localStorage.getItem(explicitLogoutStorageKey);
@@ -37,7 +37,7 @@ const readExplicitLogout = () => {
     }
 };
 const writeExplicitLogout = (payload) => {
-    if (typeof window === 'undefined' || !(window === null || window === void 0 ? void 0 : window.localStorage)) {
+    if (typeof window === 'undefined' || !window?.localStorage) {
         return;
     }
     try {
@@ -72,7 +72,7 @@ export const wasExplicitlyLoggedOut = (userId) => {
         return false;
     }
     const payload = readExplicitLogout();
-    return Boolean((payload === null || payload === void 0 ? void 0 : payload.userId) === userId);
+    return Boolean(payload && payload.userId === userId);
 };
 export const fetchCurrentAuthUser = async () => {
     const { data, error } = await supabase.auth.getSession();
@@ -110,7 +110,7 @@ const clearCachedSession = async () => {
     catch (error) {
         console.warn('local_scope_sign_out_failed', error);
     }
-    if (typeof window !== 'undefined' && (window === null || window === void 0 ? void 0 : window.localStorage)) {
+    if (typeof window !== 'undefined' && window?.localStorage) {
         const keysToClear = [
             supabaseAuthStorageKey,
             `${supabaseAuthStorageKey}-user`,

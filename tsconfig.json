@@ -7,6 +7,7 @@
     "moduleResolution": "Bundler",
     "allowSyntheticDefaultImports": true,
     "allowImportingTsExtensions": true,
+    "noEmit": true,
     "isolatedModules": true,
     "esModuleInterop": true,
     "strict": true,
