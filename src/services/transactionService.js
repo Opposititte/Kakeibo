@@ -5,9 +5,28 @@ const loadTransactions = () => loadProfileJson(STORAGE_KEYS.transactions, []);
 const persistTransactions = (transactions) => {
     persistProfileJson(STORAGE_KEYS.transactions, transactions);
 };
+const MONTH_KEY_PATTERN = /^\d{4}-\d{2}$/;
+const normalizeMonthKey = (value) => {
+    if (MONTH_KEY_PATTERN.test(value)) {
+        return value;
+    }
+    try {
+        return getMonthKey(value);
+    }
+    catch {
+        return value.slice(0, 7);
+    }
+};
+const resolveTransactionMonth = (transaction) => {
+    if (transaction.month) {
+        return normalizeMonthKey(transaction.month);
+    }
+    return normalizeMonthKey(transaction.date);
+};
 export const getTransactionsByMonth = (month) => {
+    const targetMonth = normalizeMonthKey(month);
     return loadTransactions()
-        .filter((transaction) => transaction.month === month)
+        .filter((transaction) => resolveTransactionMonth(transaction) === targetMonth)
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() ||
         b.createdAt.localeCompare(a.createdAt));
 };

@@ -6,7 +6,12 @@ import {
   getTransactionsByMonth,
   updateTransaction
 } from '../../src/services';
-import { STORAGE_KEYS, setActiveProfileId, clearProfileKey } from '../../src/shared';
+import {
+  STORAGE_KEYS,
+  setActiveProfileId,
+  clearProfileKey,
+  persistProfileJson
+} from '../../src/shared';
 import { clearKey, getMonthKey, resetMemoryStore } from '../../src/utils';
 
 describe('TransactionService', () => {
@@ -78,5 +83,42 @@ describe('TransactionService', () => {
     deleteTransaction(created.id);
     const transactions = getTransactionsByMonth('2025-01');
     expect(transactions).toHaveLength(0);
+  });
+
+  it('derives month keys for legacy transactions missing normalized metadata', () => {
+    const timestamp = new Date().toISOString();
+    const legacyTransactions = [
+      {
+        id: 'legacy-missing-month',
+        amount: -4200,
+        description: 'Legacy grocery run',
+        category: 'expense_groceries',
+        date: '2024-03-15',
+        type: 'expense',
+        createdAt: timestamp,
+        updatedAt: timestamp
+      },
+      {
+        id: 'legacy-day-month',
+        amount: 88000,
+        description: 'Legacy salary',
+        category: 'income_salary',
+        date: '2024-03-31',
+        month: '2024-03-31',
+        type: 'income',
+        createdAt: timestamp,
+        updatedAt: timestamp
+      }
+    ];
+
+    persistProfileJson(STORAGE_KEYS.transactions, legacyTransactions);
+
+    const marchTransactions = getTransactionsByMonth('2024-03');
+    const marchIds = marchTransactions.map((tx) => tx.id);
+
+    expect(marchTransactions).toHaveLength(2);
+    expect(marchIds).toEqual(
+      expect.arrayContaining(['legacy-missing-month', 'legacy-day-month'])
+    );
   });
 });
