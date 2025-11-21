@@ -1,16 +1,38 @@
+import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { BalanceCard } from '../components/BalanceCard';
-import { MonthSelector } from '../components/MonthSelector';
-import { TransactionList } from '../components/TransactionList';
+import { BalanceCard, MonthSelector, TransactionList } from '../components';
 import { useAppState } from '../hooks';
+import { formatCurrency } from '../utils';
 
 export const HomePage = () => {
   const {
-    state: { selectedMonth, monthlyBalance, categoryBalances },
+    state: {
+      selectedMonth,
+      monthlyBalance,
+      categoryBalances,
+      settings,
+      preSavingsFolders,
+      preSavingsEntries
+    },
     actions
   } = useAppState();
   const navigate = useNavigate();
+  const folderSummaries = useMemo(
+    () =>
+      preSavingsFolders.map((folder) => ({
+        id: folder.id,
+        name: folder.name,
+        total: preSavingsEntries
+          .filter((entry) => entry.folderId === folder.id)
+          .reduce((acc, entry) => acc + entry.amount, 0)
+      })),
+    [preSavingsEntries, preSavingsFolders]
+  );
+  const preSavingsTotal = useMemo(
+    () => folderSummaries.reduce((acc, folder) => acc + folder.total, 0),
+    [folderSummaries]
+  );
 
   return (
     <div className="space-y-6 pb-24">
@@ -28,6 +50,25 @@ export const HomePage = () => {
 
       <MonthSelector value={selectedMonth} onChange={actions.selectMonth} />
       <BalanceCard monthlyBalance={monthlyBalance} categoryBalances={categoryBalances} />
+
+      <section className="rounded-3xl border border-white/20 bg-slate-900/60 p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Pre-savings
+            </p>
+            <p className="mt-1 text-3xl font-semibold text-slate-100">
+              {formatCurrency(preSavingsTotal, settings.locale, settings.currency)}
+            </p>
+          </div>
+          <Link
+            to="/presavings"
+            className="rounded-full bg-brand-primary px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white shadow transition hover:bg-brand-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/60"
+          >
+            Open
+          </Link>
+        </div>
+      </section>
 
       <section
         aria-labelledby="recent-transactions"

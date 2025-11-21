@@ -6,3 +6,4 @@ export * from './ReportsPage';
 export * from './AccountsPage';
 export * from './EditTransactionPage';
 export * from './SettingsPage';
+export * from './PreSavingsPage';

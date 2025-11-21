@@ -1,4 +1,4 @@
-﻿import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 
 import type { CategoryBalance } from '../types';
 import { formatCurrency } from '../utils';
@@ -129,7 +129,7 @@ export const CategoryBalances = ({ balances, variant = 'standalone' }: CategoryB
           {showControls ? 'Close' : 'Adjust'}
         </button>
       </div>
-      <dl className="mt-3 space-y-2 text-sm">
+      <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
         {Object.entries(balances).map(([category, amount]) => (
           <div
             key={category}
@@ -148,147 +148,152 @@ export const CategoryBalances = ({ balances, variant = 'standalone' }: CategoryB
       </dl>
 
       {showControls && (
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+        <div className="mt-5 grid gap-5 sm:grid-cols-2">
           <form
             onSubmit={handleAdjustSubmit}
-            className="space-y-4 rounded-2xl bg-slate-800/60 p-6 text-sm text-slate-300"
+            className="flex h-full flex-col gap-4 rounded-2xl bg-slate-800/60 p-6 text-sm text-slate-300"
           >
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-            Adjust balance
-          </h3>
-            <div className="space-y-4">
-              <label className="flex flex-col gap-2">
-              Category
-              <select
-                value={adjustForm.category}
-                onChange={(event) => {
-                  setAdjustForm((prev) => ({ ...prev, category: event.target.value }));
-                  setAdjustError(null);
-                }}
-                className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
-              >
-                {renderOptions()}
-              </select>
-            </label>
-              <label className="flex flex-col gap-2">
-              Amount
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={adjustForm.amount}
-                onChange={(event) => {
-                  setAdjustForm((prev) => ({ ...prev, amount: event.target.value }));
-                  setAdjustError(null);
-                }}
-                className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
-                placeholder="0.00"
-              />
-            </label>
-              <div className="flex gap-3">
-              {(['deposit', 'withdraw'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => {
-                    setAdjustForm((prev) => ({ ...prev, mode }));
-                    setAdjustError(null);
-                  }}
-                  className={`rounded-full px-4 py-2.5 text-sm font-semibold uppercase tracking-wider transition ${
-                    adjustForm.mode === mode
-                      ? mode === 'deposit'
-                        ? 'bg-emerald-500 text-white'
-                        : 'bg-rose-500 text-white'
-                      : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
-                  }`}
-                >
-                  {mode === 'deposit' ? 'Deposit' : 'Withdraw'}
-                </button>
-              ))}
+            <div className="flex flex-1 flex-col gap-4">
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+                Adjust balance
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-2">
+                  Category
+                  <select
+                    value={adjustForm.category}
+                    onChange={(event) => {
+                      setAdjustForm((prev) => ({ ...prev, category: event.target.value }));
+                      setAdjustError(null);
+                    }}
+                    className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
+                  >
+                    {renderOptions()}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-2 sm:col-span-2">
+                  Amount
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={adjustForm.amount}
+                    onChange={(event) => {
+                      setAdjustForm((prev) => ({ ...prev, amount: event.target.value }));
+                      setAdjustError(null);
+                    }}
+                    className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
+                    placeholder="0"
+                  />
+                </label>
+              </div>
+              <div className="grid gap-3">
+                {(['deposit', 'withdraw'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => {
+                      setAdjustForm((prev) => ({ ...prev, mode }));
+                      setAdjustError(null);
+                    }}
+                    className={`flex w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold uppercase tracking-wider transition sm:min-w-[140px] ${
+                      adjustForm.mode === mode
+                        ? mode === 'deposit'
+                          ? 'bg-emerald-500 text-white'
+                          : 'bg-rose-500 text-white'
+                        : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    {mode === 'deposit' ? 'Deposit' : 'Withdraw'}
+                  </button>
+                ))}
+              </div>
+              {adjustError && <p className="text-xs text-rose-300">{adjustError}</p>}
+              <p className="text-xs text-slate-500">
+                Withdrawals can exceed the current amount -- balances may go negative.
+              </p>
             </div>
-          </div>
-          {adjustError && <p className="text-xs text-rose-300">{adjustError}</p>}
-          <p className="text-xs text-slate-500">
-            Withdrawals can exceed the current amount 窶・balances may go negative.
-          </p>
-          <button
-            type="submit"
+            <button
+              type="submit"
               className="w-full rounded-full bg-brand-primary px-5 py-3 text-sm font-semibold uppercase tracking-wider text-white transition hover:bg-brand-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/60"
-          >
-            Apply change
-          </button>
-        </form>
+            >
+              Apply change
+            </button>
+          </form>
 
-        <form
-          onSubmit={handleTransferSubmit}
-          className="space-y-4 rounded-2xl bg-slate-800/60 p-6 text-sm text-slate-300"
-        >
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
-            Transfer between categories
-          </h3>
-          <div className="space-y-4">
-            <label className="flex flex-col gap-2">
-              From
-              <select
-                value={transferForm.from}
-                onChange={(event) => {
-                  setTransferForm((prev) => ({ ...prev, from: event.target.value }));
-                  setTransferError(null);
-                }}
-                className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
-              >
-                {renderOptions()}
-              </select>
-            </label>
-            <label className="flex flex-col gap-2">
-              To
-              <select
-                value={transferForm.to}
-                onChange={(event) => {
-                  setTransferForm((prev) => ({ ...prev, to: event.target.value }));
-                  setTransferError(null);
-                }}
-                className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
-              >
-                {renderOptions()}
-              </select>
-            </label>
-            <label className="flex flex-col gap-2">
-              Amount
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={transferForm.amount}
-                onChange={(event) => {
-                  setTransferForm((prev) => ({ ...prev, amount: event.target.value }));
-                  setTransferError(null);
-                }}
-                className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
-                placeholder="0.00"
-              />
-            </label>
-          </div>
-          {transferError && <p className="text-xs text-rose-300">{transferError}</p>}
-          {!canTransfer && (
-            <p className="text-xs text-slate-500">
-              Add another allocation category to enable transfers.
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={!canTransfer}
-            className={`w-full rounded-full px-5 py-3 text-sm font-semibold uppercase tracking-wider transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/60 ${
-              canTransfer
-                ? 'bg-slate-200 text-slate-900 hover:bg-white'
-                : 'cursor-not-allowed bg-slate-700 text-slate-400 opacity-60'
-            }`}
+          <form
+            onSubmit={handleTransferSubmit}
+            className="flex h-full flex-col gap-4 rounded-2xl bg-slate-800/60 p-6 text-sm text-slate-300"
           >
-            Transfer funds
-          </button>
-        </form>
+            <div className="flex flex-1 flex-col gap-4">
+              <h3 className="text-xs font-semibold uppercase tracking-widest text-slate-400">
+                Transfer between categories
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-2">
+                  From
+                  <select
+                    value={transferForm.from}
+                    onChange={(event) => {
+                      setTransferForm((prev) => ({ ...prev, from: event.target.value }));
+                      setTransferError(null);
+                    }}
+                    className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
+                  >
+                    {renderOptions()}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-2">
+                  To
+                  <select
+                    value={transferForm.to}
+                    onChange={(event) => {
+                      setTransferForm((prev) => ({ ...prev, to: event.target.value }));
+                      setTransferError(null);
+                    }}
+                    className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
+                  >
+                    {renderOptions()}
+                  </select>
+                </label>
+                <label className="col-span-2 flex flex-col gap-2">
+                  Amount
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={transferForm.amount}
+                    onChange={(event) => {
+                      setTransferForm((prev) => ({ ...prev, amount: event.target.value }));
+                      setTransferError(null);
+                    }}
+                    className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
+                    placeholder="0"
+                  />
+                </label>
+              </div>
+              {transferError && <p className="text-xs text-rose-300">{transferError}</p>}
+              {!canTransfer && (
+                <p className="text-xs text-slate-500">
+                  Add another allocation category to enable transfers.
+                </p>
+              )}
+            </div>
+            <button
+              type="submit"
+              disabled={!canTransfer}
+              className={`w-full rounded-full px-5 py-3 text-sm font-semibold uppercase tracking-wider transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/60 ${
+                canTransfer
+                  ? 'bg-slate-200 text-slate-900 hover:bg-white'
+                  : 'cursor-not-allowed bg-slate-700 text-slate-400 opacity-60'
+              }`}
+            >
+              Transfer funds
+            </button>
+          </form>
         </div>
       )}
     </ContainerTag>
   );
 };
+

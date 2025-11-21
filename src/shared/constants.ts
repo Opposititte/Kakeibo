@@ -11,7 +11,8 @@ export const STORAGE_KEYS = {
   selectedMonth: 'house-wage-selected-month',
   userAccounts: 'house-wage-user-accounts',
   activeSession: 'house-wage-active-session',
-  userPreferredProfile: 'house-wage-user-preferred-profile'
+  userPreferredProfile: 'house-wage-user-preferred-profile',
+  preSavingsLedger: 'house-wage-pre-savings-ledger'
 } as const;
 
 export const DEFAULT_ALLOCATION_PERCENTAGES = {
@@ -22,3 +23,5 @@ export const DEFAULT_ALLOCATION_PERCENTAGES = {
 
 export const DEFAULT_CURRENCY = 'JPY';
 export const DEFAULT_LOCALE = 'ja-JP';
+
+export const PRE_SAVINGS_CATEGORY_ID = 'expense_pre_savings';

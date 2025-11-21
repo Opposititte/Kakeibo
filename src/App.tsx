@@ -12,6 +12,7 @@ import {
   HomePage,
   MonthlyViewPage,
   NewTransactionPage,
+  PreSavingsPage,
   ReportsPage,
   SettingsPage,
   TransactionsPage
@@ -107,6 +108,19 @@ const AnimatedRoutes = () => {
               transition={{ duration: 0.2 }}
             >
               <ReportsPage />
+            </motion.div>
+          }
+        />
+        <Route
+          path="/presavings"
+          element={
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.2 }}
+            >
+              <PreSavingsPage />
             </motion.div>
           }
         />

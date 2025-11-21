@@ -27,7 +27,20 @@ import {
   updateAccountBalance
 } from '../services/accountService';
 import { processIncomeAllocation } from '../services/allocationService';
-import { appConfig, STORAGE_KEYS, loadProfileJson, persistProfileJson, clearProfileKey } from '../shared';
+import {
+  createManualPreSavingsEntry,
+  createPreSavingsEntryRecord,
+  createPreSavingsFolderRecord,
+  loadPreSavingsState
+} from '../services/preSavingsService';
+import {
+  appConfig,
+  STORAGE_KEYS,
+  loadProfileJson,
+  persistProfileJson,
+  clearProfileKey,
+  PRE_SAVINGS_CATEGORY_ID
+} from '../shared';
 import { createId, getMonthKey, isValidAmount, sanitizeCurrencyCode, sanitizeLocale } from '../utils';
 import type {
   Account,
@@ -35,6 +48,9 @@ import type {
   Category,
   CategoryBalance,
   MonthlyBalance,
+  PreSavingsEntry,
+  PreSavingsFolder,
+  PreSavingsState,
   Transaction,
   UserSettings
 } from '../types';
@@ -71,10 +87,28 @@ interface AppState {
   categories: Category[];
   settings: UserSettings;
   accounts: Account[];
+  preSavingsFolders: PreSavingsFolder[];
+  preSavingsEntries: PreSavingsEntry[];
 }
 
 interface AppActions {
-  recordTransaction: (input: RecordTransactionInput, options?: RecordTransactionOptions) => void;
+  recordTransaction: (
+    input: RecordTransactionInput,
+    options?: RecordTransactionOptions
+  ) => Transaction;
+  recordPreSaving: (input: {
+    folderId: string;
+    amount: number;
+    note?: string;
+    date?: string;
+  }) => void;
+  movePreSavingsFunds: (input: {
+    fromFolderId: string;
+    toFolderId: string;
+    amount: number;
+    note?: string;
+  }) => void;
+  withdrawPreSavings: (input: { folderId: string; amount: number; note?: string }) => void;
   editTransaction: (id: string, updates: UpdateTransactionInput) => void;
   removeTransaction: (id: string) => void;
   selectMonth: (month: string) => void;
@@ -87,6 +121,9 @@ interface AppActions {
   createAccount: (input: CreateAccountInput) => Account;
   updateAccount: (id: string, updates: UpdateAccountInput) => Account;
   deleteAccount: (id: string) => void;
+  createPreSavingsFolder: (name: string) => PreSavingsFolder;
+  deletePreSavingsFolder: (folderId: string) => void;
+  removePreSavingsEntry: (entryId: string) => void;
 }
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -98,12 +135,20 @@ const DEFAULT_SETTINGS: UserSettings = {
   theme: 'dark'
 };
 
+const PRE_SAVINGS_CATEGORY: Category = {
+  id: PRE_SAVINGS_CATEGORY_ID,
+  name: 'Pre-savings',
+  type: 'expense',
+  isDefault: true
+};
+
 const DEFAULT_CATEGORIES: Category[] = [
   { id: 'income_salary', name: 'Salary', type: 'income', isDefault: true },
   { id: 'income_bonus', name: 'Bonus', type: 'income', isDefault: true },
   { id: 'expense_housing', name: 'Housing', type: 'expense', isDefault: true },
   { id: 'expense_groceries', name: 'Groceries', type: 'expense', isDefault: true },
-  { id: 'expense_utilities', name: 'Utilities', type: 'expense', isDefault: true }
+  { id: 'expense_utilities', name: 'Utilities', type: 'expense', isDefault: true },
+  PRE_SAVINGS_CATEGORY
 ];
 
 const AppStateContext = createContext<AppState | null>(null);
@@ -112,10 +157,21 @@ const AppActionsContext = createContext<AppActions | null>(null);
 const normalizeTransactionMonth = (month: string | undefined, date: string) =>
   month && month.length === 7 ? month : getMonthKey(date);
 
+const ensurePreSavingsCategory = (categories: Category[]): Category[] => {
+  if (categories.some((category) => category.id === PRE_SAVINGS_CATEGORY_ID)) {
+    return categories;
+  }
+  return [...categories, { ...PRE_SAVINGS_CATEGORY }];
+};
+
 const loadInitialCategories = (): Category[] => {
   const stored = loadProfileJson<Category[]>(STORAGE_KEYS.categories, []);
   if (stored.length > 0) {
-    return stored;
+    const ensured = ensurePreSavingsCategory(stored);
+    if (ensured !== stored) {
+      persistProfileJson(STORAGE_KEYS.categories, ensured);
+    }
+    return ensured;
   }
   const defaults = DEFAULT_CATEGORIES.map((category) => ({ ...category }));
   persistProfileJson(STORAGE_KEYS.categories, defaults);
@@ -182,6 +238,32 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
   );
   const [categories, setCategories] = useState<Category[]>(() => loadInitialCategories());
   const [accounts, setAccounts] = useState<Account[]>(() => getAccounts());
+  const [preSavingsState, setPreSavingsState] = useState<PreSavingsState>(() =>
+    loadPreSavingsState()
+  );
+  const { folders: preSavingsFolders, entries: preSavingsEntries } = preSavingsState;
+
+  const applyPreSavingsStateUpdate = useCallback(
+    (updater: (current: PreSavingsState) => PreSavingsState) => {
+      setPreSavingsState((current) => {
+        const next = updater(current);
+        if (next === current) {
+          return current;
+        }
+        persistProfileJson(STORAGE_KEYS.preSavingsLedger, next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const getFolderBalance = useCallback(
+    (folderId: string) =>
+      preSavingsEntries
+        .filter((entry) => entry.folderId === folderId)
+        .reduce((acc, entry) => acc + entry.amount, 0),
+    [preSavingsEntries]
+  );
 
   useEffect(() => {
     persistProfileJson(STORAGE_KEYS.selectedMonth, selectedMonth);
@@ -196,6 +278,41 @@ useEffect(() => {
   useEffect(() => {
     persistProfileJson(STORAGE_KEYS.categories, categories);
   }, [categories]);
+
+  useEffect(() => {
+    setCategoryBalances((current) => {
+      const allocationKeys = Object.keys(settings.defaultAllocationPercentages ?? {});
+      const allowedKeys = new Set([
+        ...categories.map((category) => category.id),
+        ...allocationKeys
+      ]);
+
+      const base = current ?? {};
+      let changed = false;
+      const next = Object.entries(base).reduce<CategoryBalance>((acc, [key, value]) => {
+        if (allowedKeys.has(key)) {
+          acc[key] = value;
+        } else {
+          changed = true;
+        }
+        return acc;
+      }, {} as CategoryBalance);
+
+      allocationKeys.forEach((key) => {
+        if (!(key in next)) {
+          next[key] = 0;
+          changed = true;
+        }
+      });
+
+      if (!changed) {
+        return base;
+      }
+
+      persistProfileJson(STORAGE_KEYS.categoryBalances, next);
+      return next;
+    });
+  }, [categories, settings.defaultAllocationPercentages]);
 
   const selectMonth = useCallback((month: string) => {
     const normalized = normalizeTransactionMonth(month, `${month}-01`);
@@ -304,7 +421,7 @@ useEffect(() => {
   }, [selectedMonth, settings]);
 
   const recordTransaction = useCallback(
-    (input: RecordTransactionInput, options?: RecordTransactionOptions) => {
+    (input: RecordTransactionInput, options?: RecordTransactionOptions): Transaction => {
       const month = normalizeTransactionMonth(input.month, input.date);
       const base: Omit<Transaction, 'id' | 'createdAt' | 'updatedAt'> = {
         amount: input.amount,
@@ -336,33 +453,231 @@ useEffect(() => {
       }
 
       refreshMonthlyBalance();
+      return created;
     },
     [refreshMonthlyBalance]
   );
 
+  const recordPreSaving = useCallback(
+    ({ folderId, amount, note, date }: { folderId: string; amount: number; note?: string; date?: string }) => {
+      if (!isValidAmount(amount) || amount <= 0) {
+        throw new Error('Amount must be greater than zero');
+      }
+      const trimmedNote = note?.trim();
+      const folderExists = preSavingsFolders.some((folder) => folder.id === folderId);
+      if (!folderExists) {
+        throw new Error('Folder not found');
+      }
+      const fallbackDate = new Date().toISOString().slice(0, 10);
+      const transaction = recordTransaction({
+        amount: -Math.abs(amount),
+        description: trimmedNote || 'Pre-savings',
+        category: PRE_SAVINGS_CATEGORY_ID,
+        date: date ?? fallbackDate,
+        type: 'expense'
+      });
+      applyPreSavingsStateUpdate((current) => ({
+        folders: current.folders,
+        entries: [
+          ...current.entries,
+          createPreSavingsEntryRecord(folderId, Math.abs(amount), transaction.id, trimmedNote)
+        ]
+      }));
+    },
+    [applyPreSavingsStateUpdate, preSavingsFolders, recordTransaction]
+  );
+
+  const movePreSavingsFunds = useCallback(
+    ({ fromFolderId, toFolderId, amount, note }: { fromFolderId: string; toFolderId: string; amount: number; note?: string }) => {
+      if (fromFolderId === toFolderId) {
+        throw new Error('Select two different folders');
+      }
+      if (!isValidAmount(amount) || amount <= 0) {
+        throw new Error('Amount must be greater than zero');
+      }
+      const fromExists = preSavingsFolders.some((folder) => folder.id === fromFolderId);
+      const toExists = preSavingsFolders.some((folder) => folder.id === toFolderId);
+      if (!fromExists || !toExists) {
+        throw new Error('Folder not found');
+      }
+      const available = getFolderBalance(fromFolderId);
+      if (available < amount) {
+        throw new Error('Insufficient funds in source folder');
+      }
+      const trimmedNote = note?.trim();
+      applyPreSavingsStateUpdate((current) => ({
+        folders: current.folders,
+        entries: [
+          ...current.entries,
+          createManualPreSavingsEntry(fromFolderId, -Math.abs(amount), trimmedNote),
+          createManualPreSavingsEntry(toFolderId, Math.abs(amount), trimmedNote)
+        ]
+      }));
+    },
+    [applyPreSavingsStateUpdate, getFolderBalance, preSavingsFolders]
+  );
+
+  const withdrawPreSavings = useCallback(
+    ({ folderId, amount, note }: { folderId: string; amount: number; note?: string }) => {
+      if (!isValidAmount(amount) || amount <= 0) {
+        throw new Error('Amount must be greater than zero');
+      }
+      const exists = preSavingsFolders.some((folder) => folder.id === folderId);
+      if (!exists) {
+        throw new Error('Folder not found');
+      }
+      if (getFolderBalance(folderId) < amount) {
+        throw new Error('Insufficient funds');
+      }
+      const trimmedNote = note?.trim();
+      applyPreSavingsStateUpdate((current) => ({
+        folders: current.folders,
+        entries: [
+          ...current.entries,
+          createManualPreSavingsEntry(folderId, -Math.abs(amount), trimmedNote)
+        ]
+      }));
+    },
+    [applyPreSavingsStateUpdate, getFolderBalance, preSavingsFolders]
+  );
+
+  const createPreSavingsFolder = useCallback(
+    (name: string): PreSavingsFolder => {
+      const trimmed = name.trim();
+      if (!trimmed) {
+        throw new Error('Folder name is required');
+      }
+      let createdFolder: PreSavingsFolder | null = null;
+      applyPreSavingsStateUpdate((current) => {
+        if (
+          current.folders.some(
+            (folder) => folder.name.toLowerCase() === trimmed.toLowerCase()
+          )
+        ) {
+          throw new Error('Folder with this name already exists');
+        }
+        createdFolder = createPreSavingsFolderRecord(trimmed);
+        return {
+          folders: [...current.folders, createdFolder],
+          entries: current.entries
+        };
+      });
+      if (!createdFolder) {
+        throw new Error('Failed to create folder');
+      }
+      return createdFolder;
+    },
+    [applyPreSavingsStateUpdate]
+  );
+
   const editTransaction = useCallback(
     (id: string, updates: UpdateTransactionInput) => {
-      updateTransaction(id, updates);
+      const updated = updateTransaction(id, updates);
+      applyPreSavingsStateUpdate((current) => {
+        const entryIndex = current.entries.findIndex((entry) => entry.transactionId === id);
+        if (entryIndex === -1) {
+          return current;
+        }
+        if (updated.category !== PRE_SAVINGS_CATEGORY_ID) {
+          const nextEntries = current.entries.filter((entry) => entry.transactionId !== id);
+          return {
+            folders: current.folders,
+            entries: nextEntries
+          };
+        }
+        const nextEntries = current.entries.map((entry) =>
+          entry.transactionId === id
+            ? { ...entry, amount: Math.abs(updated.amount), note: updated.description ?? entry.note }
+            : entry
+        );
+        return {
+          folders: current.folders,
+          entries: nextEntries
+        };
+      });
       refreshMonthlyBalance();
     },
-    [refreshMonthlyBalance]
+    [applyPreSavingsStateUpdate, refreshMonthlyBalance]
   );
 
   const removeTransaction = useCallback(
     (id: string) => {
       deleteTransaction(id);
+      applyPreSavingsStateUpdate((current) => {
+        if (!current.entries.some((entry) => entry.transactionId === id)) {
+          return current;
+        }
+        return {
+          folders: current.folders,
+          entries: current.entries.filter((entry) => entry.transactionId !== id)
+        };
+      });
       refreshMonthlyBalance();
     },
-    [refreshMonthlyBalance]
+    [applyPreSavingsStateUpdate, refreshMonthlyBalance]
   );
 
-  const adjustCategoryBalance = useCallback((category: string, delta: number) => {
-    if (!isValidAmount(delta)) {
-      throw new Error('Delta must be a non-zero number');
-    }
-    const balances = adjustCategoryBalanceService(category, delta);
-    setCategoryBalances(balances);
-  }, []);
+  const removePreSavingsEntry = useCallback(
+    (entryId: string) => {
+      applyPreSavingsStateUpdate((current) => ({
+        folders: current.folders,
+        entries: current.entries.filter((entry) => entry.id !== entryId)
+      }));
+    },
+    [applyPreSavingsStateUpdate]
+  );
+
+  const deletePreSavingsFolder = useCallback(
+    (folderId: string) => {
+      const folder = preSavingsFolders.find((item) => item.id === folderId);
+      if (!folder) {
+        throw new Error('Folder not found');
+      }
+      if (preSavingsFolders.length === 1) {
+        throw new Error('At least one folder must remain');
+      }
+      const entriesToRemove = preSavingsEntries.filter((entry) => entry.folderId === folderId);
+      entriesToRemove.forEach((entry) => {
+        if (entry.transactionId) {
+          removeTransaction(entry.transactionId);
+        } else {
+          removePreSavingsEntry(entry.id);
+        }
+      });
+      applyPreSavingsStateUpdate((current) => ({
+        folders: current.folders.filter((item) => item.id !== folderId),
+        entries: current.entries.filter((entry) => entry.folderId !== folderId)
+      }));
+    },
+    [applyPreSavingsStateUpdate, preSavingsEntries, preSavingsFolders, removePreSavingsEntry, removeTransaction]
+  );
+
+  const adjustCategoryBalance = useCallback(
+    (category: string, delta: number) => {
+      if (!isValidAmount(delta)) {
+        throw new Error('Delta must be a non-zero number');
+      }
+      const balances = adjustCategoryBalanceService(category, delta);
+      setCategoryBalances(balances);
+
+      const targetCategory = categories.find((item) => item.id === category);
+      const isDeposit = delta > 0;
+      const absDelta = Math.abs(delta);
+      const now = new Date();
+      const date = now.toISOString().slice(0, 10);
+
+      addTransaction({
+        amount: isDeposit ? -absDelta : absDelta,
+        description: `${isDeposit ? 'Deposit' : 'Withdraw'} ${targetCategory?.name ?? category}`,
+        category,
+        date,
+        month: selectedMonth,
+        type: isDeposit ? 'expense' : 'income'
+      });
+      refreshMonthlyBalance();
+    },
+    [categories, refreshMonthlyBalance, selectedMonth]
+  );
 
   const transferCategoryBalance = useCallback((from: string, to: string, amount: number) => {
     if (!isValidAmount(amount)) {
@@ -398,14 +713,31 @@ useEffect(() => {
       categoryBalances,
       categories,
       settings,
-      accounts
+      accounts,
+      preSavingsFolders,
+      preSavingsEntries
     }),
-    [selectedMonth, monthlyBalance, categoryBalances, categories, settings, accounts]
+    [
+      selectedMonth,
+      monthlyBalance,
+      categoryBalances,
+      categories,
+      settings,
+      accounts,
+      preSavingsEntries,
+      preSavingsFolders
+    ]
   );
 
   const actionsValue = useMemo<AppActions>(
     () => ({
       recordTransaction,
+      recordPreSaving,
+      movePreSavingsFunds,
+      withdrawPreSavings,
+      createPreSavingsFolder,
+      deletePreSavingsFolder,
+      removePreSavingsEntry,
       editTransaction,
       removeTransaction,
       selectMonth,
@@ -421,6 +753,12 @@ useEffect(() => {
     }),
     [
       recordTransaction,
+      recordPreSaving,
+      movePreSavingsFunds,
+      withdrawPreSavings,
+      createPreSavingsFolder,
+      deletePreSavingsFolder,
+      removePreSavingsEntry,
       editTransaction,
       removeTransaction,
       selectMonth,

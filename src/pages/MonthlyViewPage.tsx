@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { BalanceCard } from '../components/BalanceCard';
 import { MonthSelector } from '../components/MonthSelector';
 import { MonthlyCalendar } from '../components/MonthlyCalendar';
 import { TransactionList } from '../components/TransactionList';
@@ -60,12 +59,6 @@ export const MonthlyViewPage = () => {
         transactions={monthlyTransactions}
         selectedDate={selectedDate}
         onSelectDate={setSelectedDate}
-      />
-
-      <BalanceCard
-        monthlyBalance={monthlyBalance}
-        categoryBalances={categoryBalances}
-        variant="compact"
       />
 
       <section className="space-y-3 rounded-3xl border border-white/20 bg-slate-900/60 p-4">

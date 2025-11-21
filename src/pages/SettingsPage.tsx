@@ -10,7 +10,7 @@ import { ProfileManager } from '../components/ProfileManager';
 type AllocationRow = {
   id: string;
   label: string;
-  percentage: number;
+  percentage: string;
 };
 
 export const SettingsPage = () => {
@@ -31,7 +31,7 @@ export const SettingsPage = () => {
     Object.entries(settings.defaultAllocationPercentages).map(([label, percentage]) => ({
       id: createId('allocation-row'),
       label,
-      percentage
+      percentage: String(percentage)
     }))
   );
   const [autoEnableAllocations, setAutoEnableAllocations] = useState<boolean>(
@@ -45,7 +45,7 @@ export const SettingsPage = () => {
       Object.entries(settings.defaultAllocationPercentages).map(([label, percentage]) => ({
         id: createId('allocation-row'),
         label,
-        percentage
+        percentage: String(percentage)
       }))
     );
   }, [settings.defaultAllocationPercentages]);
@@ -60,7 +60,11 @@ export const SettingsPage = () => {
   }, [settings.theme]);
 
   const allocationTotal = useMemo(
-    () => allocationRows.reduce((acc, row) => acc + (Number.isFinite(row.percentage) ? row.percentage : 0), 0),
+    () =>
+      allocationRows.reduce((acc, row) => {
+        const numeric = Number(row.percentage);
+        return acc + (Number.isFinite(numeric) ? numeric : 0);
+      }, 0),
     [allocationRows]
   );
 
@@ -76,7 +80,7 @@ export const SettingsPage = () => {
       {
         id: createId('allocation-row'),
         label: `Allocation ${rows.length + 1}`,
-        percentage: 0
+        percentage: '0'
       }
     ]);
   };
@@ -236,19 +240,23 @@ export const SettingsPage = () => {
                   className="rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
                 />
                 <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  step={1}
+                  type="text"
+                  inputMode="numeric"
                   value={row.percentage}
                   onChange={(event) =>
-                    handleAllocationChange(row.id, { percentage: Number(event.target.value) })
+                    handleAllocationChange(row.id, {
+                      percentage: event.target.value.replace(/[^0-9]/g, '')
+                    })
                   }
-                  className="rounded-2xl border border-white/20 bg-slate-900 px-4 py-3 text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30"
+                  className="w-full rounded-2xl border border-white/20 bg-slate-900 px-3 py-3 text-center text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-2 focus:ring-brand-primary/30 sm:w-24"
                 />
                 <button
                   type="button"
-                  onClick={() => handleRemoveAllocationRow(row.id)}
+                  onClick={() => {
+                    if (window.confirm('Remove this allocation?')) {
+                      handleRemoveAllocationRow(row.id);
+                    }
+                  }}
                   className="rounded-2xl bg-rose-500/10 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-rose-300 hover:bg-rose-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/50"
                 >
                   Remove

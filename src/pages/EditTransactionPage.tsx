@@ -45,7 +45,16 @@ export const EditTransactionPage = () => {
 
   return (
     <div className="pb-24">
-      <h1 className="text-lg font-semibold text-slate-200">Edit transaction</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-semibold text-slate-200">Edit transaction</h1>
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
+          className="rounded-full border border-white/20 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-slate-200 hover:border-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/60"
+        >
+          Back
+        </button>
+      </div>
       <div className="mt-4">
         <TransactionForm
           mode="edit"
