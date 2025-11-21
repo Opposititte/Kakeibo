@@ -196,7 +196,7 @@ export const CategoryBalances = ({ balances, variant = 'standalone' }: CategoryB
                       setAdjustForm((prev) => ({ ...prev, mode }));
                       setAdjustError(null);
                     }}
-                    className={`flex w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold uppercase tracking-wider transition sm:min-w-[140px] ${
+                    className={`flex w-full items-center justify-center rounded-full px-4 py-2.5 text-sm font-semibold uppercase tracking-wider transition ${
                       adjustForm.mode === mode
                         ? mode === 'deposit'
                           ? 'bg-emerald-500 text-white'
