@@ -166,7 +166,7 @@ export const CategoryBalances = ({ balances, variant = 'standalone' }: CategoryB
                       setAdjustForm((prev) => ({ ...prev, category: event.target.value }));
                       setAdjustError(null);
                     }}
-                    className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
                   >
                     {renderOptions()}
                   </select>
@@ -182,7 +182,7 @@ export const CategoryBalances = ({ balances, variant = 'standalone' }: CategoryB
                       setAdjustForm((prev) => ({ ...prev, amount: event.target.value }));
                       setAdjustError(null);
                     }}
-                    className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
                     placeholder="0"
                   />
                 </label>
@@ -238,7 +238,7 @@ export const CategoryBalances = ({ balances, variant = 'standalone' }: CategoryB
                       setTransferForm((prev) => ({ ...prev, from: event.target.value }));
                       setTransferError(null);
                     }}
-                    className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
                   >
                     {renderOptions()}
                   </select>
@@ -251,7 +251,7 @@ export const CategoryBalances = ({ balances, variant = 'standalone' }: CategoryB
                       setTransferForm((prev) => ({ ...prev, to: event.target.value }));
                       setTransferError(null);
                     }}
-                    className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
                   >
                     {renderOptions()}
                   </select>
@@ -267,7 +267,7 @@ export const CategoryBalances = ({ balances, variant = 'standalone' }: CategoryB
                       setTransferForm((prev) => ({ ...prev, amount: event.target.value }));
                       setTransferError(null);
                     }}
-                    className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-base text-slate-100 focus:border-brand-primary focus:outline-none focus:ring-1 focus:ring-brand-primary/60"
                     placeholder="0"
                   />
                 </label>
