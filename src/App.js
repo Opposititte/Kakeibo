@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { NavigationBar } from './components/NavigationBar';
@@ -31,10 +31,15 @@ const AppShell = () => {
 const ProfileScopedAppState = ({ children }) => {
     const { activeProfileId } = useProfiles();
     const { currentUser, setPreferredProfileId } = useAuth();
+    const [profileScopeReady, setProfileScopeReady] = useState(false);
     useEffect(() => {
-        if (activeProfileId) {
-            setActiveProfileId(activeProfileId);
+        if (!activeProfileId) {
+            setProfileScopeReady(false);
+            return;
         }
+        setProfileScopeReady(false);
+        setActiveProfileId(activeProfileId);
+        setProfileScopeReady(true);
     }, [activeProfileId]);
     useEffect(() => {
         if (!activeProfileId)
@@ -43,7 +48,7 @@ const ProfileScopedAppState = ({ children }) => {
             return;
         setPreferredProfileId(activeProfileId);
     }, [activeProfileId, currentUser?.preferredProfileId, setPreferredProfileId]);
-    if (!activeProfileId) {
+    if (!activeProfileId || !profileScopeReady) {
         return null;
     }
     return _jsx(AppStateProvider, { children: children }, activeProfileId);

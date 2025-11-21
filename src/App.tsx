@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -170,11 +170,16 @@ const AppShell = () => {
 const ProfileScopedAppState = ({ children }: { children: React.ReactNode }) => {
   const { activeProfileId } = useProfiles();
   const { currentUser, setPreferredProfileId } = useAuth();
+  const [profileScopeReady, setProfileScopeReady] = useState(false);
 
   useEffect(() => {
-    if (activeProfileId) {
-      setActiveProfileId(activeProfileId);
+    if (!activeProfileId) {
+      setProfileScopeReady(false);
+      return;
     }
+    setProfileScopeReady(false);
+    setActiveProfileId(activeProfileId);
+    setProfileScopeReady(true);
   }, [activeProfileId]);
 
   useEffect(() => {
@@ -183,7 +188,7 @@ const ProfileScopedAppState = ({ children }: { children: React.ReactNode }) => {
     setPreferredProfileId(activeProfileId);
   }, [activeProfileId, currentUser?.preferredProfileId, setPreferredProfileId]);
 
-  if (!activeProfileId) {
+  if (!activeProfileId || !profileScopeReady) {
     return null;
   }
   return <AppStateProvider key={activeProfileId}>{children}</AppStateProvider>;
