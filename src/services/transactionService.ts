@@ -3,8 +3,16 @@ import { createId, getMonthKey } from '../utils';
 import type { Transaction } from '../types';
 import { validateTransaction } from '../utils/validation';
 
-const loadTransactions = (): Transaction[] =>
-  loadProfileJson<Transaction[]>(STORAGE_KEYS.transactions, []);
+const loadTransactions = (): Transaction[] => {
+  const transactions = loadProfileJson<Transaction[]>(STORAGE_KEYS.transactions, []);
+  return transactions.filter(
+    (t) =>
+      t &&
+      typeof t.id === 'string' &&
+      typeof t.amount === 'number' &&
+      Number.isFinite(t.amount)
+  );
+};
 
 const persistTransactions = (transactions: Transaction[]): void => {
   persistProfileJson(STORAGE_KEYS.transactions, transactions);

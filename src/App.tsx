@@ -45,18 +45,20 @@ const ThemeController = () => {
 
 const AnimatedRoutes = () => {
   return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/transactions" element={<TransactionsPage />} />
-      <Route path="/transactions/new" element={<NewTransactionPage />} />
-      <Route path="/monthly" element={<MonthlyViewPage />} />
-      <Route path="/reports" element={<ReportsPage />} />
-      <Route path="/presavings" element={<PreSavingsPage />} />
-      <Route path="/accounts" element={<AccountsPage />} />
-      <Route path="/transactions/:id/edit" element={<EditTransactionPage />} />
-      <Route path="/settings" element={<SettingsPage />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <div className="animate-fade-in">
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/transactions" element={<TransactionsPage />} />
+        <Route path="/transactions/new" element={<NewTransactionPage />} />
+        <Route path="/monthly" element={<MonthlyViewPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/presavings" element={<PreSavingsPage />} />
+        <Route path="/accounts" element={<AccountsPage />} />
+        <Route path="/transactions/:id/edit" element={<EditTransactionPage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </div>
   );
 };
 
