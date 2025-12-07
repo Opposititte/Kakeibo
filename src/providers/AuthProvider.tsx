@@ -3,16 +3,14 @@ import type { ReactNode } from 'react';
 
 import type { AuthUser } from '../types';
 import {
-  clearExplicitLogoutFlag,
   fetchCurrentAuthUser,
   signInWithEmail,
+  signInWithGoogle as signInWithGoogleService,
   signOutFromSupabase,
   signUpWithEmail,
   subscribeToAuthChanges,
-  wasExplicitlyLoggedOut
 } from '../services/authService';
 import {
-  getPreferredProfileId,
   persistPreferredProfileId
 } from '../services/userPreferenceService';
 
@@ -23,6 +21,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   currentUser: AuthUser | null;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   signUp: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   setPreferredProfileId: (profileId: string | undefined) => void;
@@ -30,102 +29,77 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const normalizeEmail = (email: string) => email.trim().toLowerCase();
-
-const MIN_PASSWORD_LENGTH = 8;
-
-const isValidEmail = (email: string) => /\S+@\S+\.\S+/.test(email);
+const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
-    let isMounted = true;
-    const bootstrap = async () => {
-      try {
-        const user = await fetchCurrentAuthUser();
-        if (user && wasExplicitlyLoggedOut(user.id)) {
-          await signOutFromSupabase(user.id);
-          return;
-        }
-        if (user?.id) {
-          clearExplicitLogoutFlag(user.id);
-        }
-        if (isMounted) {
-          const storedPreferred = getPreferredProfileId();
-          const mergedUser =
-            user && storedPreferred
-              ? { ...user, preferredProfileId: storedPreferred }
-              : user;
-          setCurrentUser(mergedUser);
-        }
-      } catch (error) {
-        console.error('auth_bootstrap_failed', error);
-      } finally {
-        if (isMounted) {
-          setStatus('ready');
-        }
-      }
-    };
-    bootstrap();
+    let unsubscribe: () => void;
 
-    const unsubscribe = subscribeToAuthChanges((user) => {
-      if (user?.id) {
-        clearExplicitLogoutFlag(user.id);
-      }
-      const storedPreferred = getPreferredProfileId();
-      const mergedUser =
-        user && storedPreferred ? { ...user, preferredProfileId: storedPreferred } : user;
-      setCurrentUser(mergedUser);
+    const initAuth = async () => {
+      // Set initial user
+      const user = await fetchCurrentAuthUser();
+      setCurrentUser(user);
       setStatus('ready');
-    });
+
+      // Subscribe to updates
+      unsubscribe = subscribeToAuthChanges((newUser) => {
+        setCurrentUser(newUser);
+        setStatus('ready');
+      });
+    };
+
+    initAuth();
 
     return () => {
-      isMounted = false;
-      unsubscribe();
+      if (unsubscribe) {
+        unsubscribe();
+      }
     };
   }, []);
 
   const signUp = useCallback(async (rawEmail: string, password: string) => {
     const email = normalizeEmail(rawEmail);
-    if (!isValidEmail(email)) {
-      throw new Error('Please enter a valid email address.');
+    if (!email || !password) {
+      throw new Error('Email and password are required.');
     }
-    if (password.length < MIN_PASSWORD_LENGTH) {
-      throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters long.`);
+    const user = await signUpWithEmail(email, password);
+    if (!user) {
+      throw new Error('Sign up failed.');
     }
-    await signUpWithEmail(email, password);
+    // No need to set current user here as subscription will catch it
   }, []);
 
   const signIn = useCallback(async (rawEmail: string, password: string) => {
     const email = normalizeEmail(rawEmail);
-    if (!isValidEmail(email)) {
-      throw new Error('Please enter a valid email address.');
+    if (!email || !password) {
+      throw new Error('Email and password are required.');
     }
-    await signInWithEmail(email, password);
+    const user = await signInWithEmail(email, password);
+    if (!user) {
+      throw new Error('Sign in failed.');
+    }
+  }, []);
+
+  const signInWithGoogle = useCallback(async () => {
+    await signInWithGoogleService();
   }, []);
 
   const signOut = useCallback(async () => {
-    const userId = currentUser?.id;
-    setCurrentUser(null);
-    setStatus('ready');
-    try {
-      await signOutFromSupabase(userId);
-    } catch (error) {
-      console.error('sign_out_failed', error);
-    }
-  }, [currentUser?.id]);
+    await signOutFromSupabase(currentUser?.id);
+    // Subscription handles state update usually, but we can force it
+  }, [currentUser]);
 
-  const setPreferredProfileId = useCallback(
-    (profileId: string | undefined) => {
-      if (!currentUser) return;
-      if (currentUser.preferredProfileId === profileId) return;
+  const setPreferredProfileId = useCallback((profileId: string | undefined) => {
+    if (currentUser) {
+      setCurrentUser(prev => prev ? ({ ...prev, preferredProfileId: profileId }) : null);
+    }
+    if (profileId) {
       persistPreferredProfileId(profileId);
-      setCurrentUser((prev) => (prev ? { ...prev, preferredProfileId: profileId } : prev));
-    },
-    [currentUser]
-  );
+    }
+  }, [currentUser]);
 
   const contextValue = useMemo<AuthContextValue>(
     () => ({
@@ -133,11 +107,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       isAuthenticated: Boolean(currentUser),
       currentUser,
       signIn,
+      signInWithGoogle,
       signUp,
       signOut,
       setPreferredProfileId
     }),
-    [currentUser, setPreferredProfileId, signIn, signUp, signOut, status]
+    [currentUser, setPreferredProfileId, signIn, signInWithGoogle, signUp, signOut, status]
   );
 
   return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;

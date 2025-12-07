@@ -2,6 +2,8 @@ import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
   signOut,
   User
 } from 'firebase/auth';
@@ -9,19 +11,18 @@ import {
 import { auth } from '../shared/firebaseClient';
 import type { AuthUser } from '../types';
 
+const googleProvider = new GoogleAuthProvider();
+
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
 const mapUserToAuthUser = (user: User | null): AuthUser | null => {
   if (!user || !user.email) {
     return null;
   }
-  // Firebase user metadata is different. For now, we might lose 'preferredProfileId'
-  // if it was stored in Supabase user_metadata.
-  // We can store it in Firestore 'users' collection or similar if needed later.
   return {
     id: user.uid,
     email: user.email,
-    preferredProfileId: undefined // TODO: Implement profile preference storage in Firestore
+    preferredProfileId: undefined
   };
 };
 
@@ -111,6 +112,19 @@ export const subscribeToAuthChanges = (
   });
 };
 
+export const signInWithGoogle = async (): Promise<AuthUser | null> => {
+  try {
+    const userCredential = await signInWithPopup(auth, googleProvider);
+    return mapUserToAuthUser(userCredential.user);
+  } catch (error: any) {
+    if (error.code === 'auth/popup-closed-by-user') {
+      return null;
+    }
+    throwIfError(error, 'Unable to sign in with Google.');
+    return null;
+  }
+};
+
 export const signUpWithEmail = async (email: string, password: string): Promise<AuthUser | null> => {
   try {
     const userCredential = await createUserWithEmailAndPassword(auth, normalizeEmail(email), password);
@@ -147,3 +161,4 @@ export const updatePreferredProfileMetadata = async (): Promise<AuthUser | null>
   console.warn('updatePreferredProfileMetadata is not yet implemented for Firebase.');
   return fetchCurrentAuthUser();
 };
+
