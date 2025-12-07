@@ -71,10 +71,21 @@ export const fetchProfileDocumentsForUser = async (
   }
 };
 
+const sanitizePayload = (data: any): any => {
+  if (data === undefined) return null;
+  if (data === null || typeof data !== 'object') return data;
+  if (Array.isArray(data)) return data.map(sanitizePayload);
+  return Object.entries(data).reduce((acc, [key, value]) => {
+    acc[key] = sanitizePayload(value);
+    return acc;
+  }, {} as any);
+};
+
 export const upsertProfileDocument = async (row: ProfileDocumentRow): Promise<void> => {
   const docId = createDocId(row.user_id, row.profile_id, row.storage_key);
   try {
-    await setDoc(doc(db, TABLE_NAME, docId), row, { merge: true });
+    const cleanPayload = sanitizePayload(row.payload);
+    await setDoc(doc(db, TABLE_NAME, docId), { ...row, payload: cleanPayload }, { merge: true });
   } catch (error: any) {
     console.error('[profile_documents] upsert_failed', error);
     throw new Error(error.message || 'Failed to persist profile document');

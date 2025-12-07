@@ -5,6 +5,7 @@ export * from './MonthSelector';
 export * from './NavigationBar';
 export * from './TransactionForm';
 export * from './TransactionList';
+export * from './VersionFooter';
 export * from './PieChart';
 export * from './ManageCategoriesPanel';
 export * from './MonthlyCalendar';

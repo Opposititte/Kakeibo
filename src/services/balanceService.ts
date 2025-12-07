@@ -51,31 +51,51 @@ export const calculateMonthlyBalance = (
   month: string,
   options: { monthlyBudget?: number } = {}
 ): MonthlyBalance => {
-  const transactions = getTransactionsByMonth(month);
+  try {
+    const transactions = getTransactionsByMonth(month).filter((t) => t && typeof t.amount === 'number');
 
-  const totalIncome = transactions
-    .filter((transaction) => transaction.amount > 0)
-    .reduce((acc, transaction) => acc + transaction.amount, 0);
+    const totalIncome = transactions
+      .filter((transaction) => transaction.amount > 0)
+      .reduce((acc, transaction) => acc + transaction.amount, 0);
 
-  const totalExpenses = transactions
-    .filter((transaction) => transaction.amount < 0)
-    .reduce((acc, transaction) => acc + Math.abs(transaction.amount), 0);
+    const totalExpenses = transactions
+      .filter((transaction) => transaction.amount < 0 && transaction.type !== 'allocation')
+      .reduce((acc, transaction) => acc + Math.abs(transaction.amount), 0);
 
-  const netBalance = totalIncome - totalExpenses;
-  const allTransactions = getAllTransactions();
-  const carryOverBalance = calculateCarryOver(month, allTransactions);
-  const endingBalance = carryOverBalance + netBalance;
+    const netBalance = totalIncome - totalExpenses;
+    const allTransactions = getAllTransactions().filter((t) => t && typeof t.amount === 'number');
+    const carryOverBalance = calculateCarryOver(month, allTransactions);
+    const endingBalance = carryOverBalance + netBalance;
 
-  return {
-    month,
-    totalIncome,
-    totalExpenses,
-    netBalance,
-    carryOverBalance,
-    endingBalance,
-    transactions,
-    budgetStatus: calculateBudgetStatus(transactions, options.monthlyBudget)
-  };
+    return {
+      month,
+      totalIncome,
+      totalExpenses,
+      netBalance,
+      carryOverBalance,
+      endingBalance,
+      transactions,
+      budgetStatus: calculateBudgetStatus(transactions, options.monthlyBudget)
+    };
+  } catch (error) {
+    console.error('Failed to calculate monthly balance:', error);
+    return {
+      month,
+      totalIncome: 0,
+      totalExpenses: 0,
+      netBalance: 0,
+      carryOverBalance: 0,
+      endingBalance: 0,
+      transactions: [],
+      budgetStatus: {
+        monthlyBudget: options.monthlyBudget,
+        totalSpent: 0,
+        remainingBudget: options.monthlyBudget ?? 0,
+        isOverBudget: false,
+        categoryBudgets: []
+      }
+    };
+  }
 };
 
 export const updateCategoryBalances = (

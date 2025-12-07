@@ -18,6 +18,7 @@ import {
 import {
   addTransaction,
   deleteTransaction,
+  getTransactionById,
   updateTransaction
 } from '../services/transactionService';
 import {
@@ -270,10 +271,10 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
     setMonthlyBalance(buildState(selectedMonth, settings));
   }, [selectedMonth, settings]);
 
-useEffect(() => {
-  persistProfileJson(STORAGE_KEYS.userSettings, settings);
-  clearProfileKey(STORAGE_KEYS.transactionDraft);
-}, [settings]);
+  useEffect(() => {
+    persistProfileJson(STORAGE_KEYS.userSettings, settings);
+    clearProfileKey(STORAGE_KEYS.transactionDraft);
+  }, [settings]);
 
   useEffect(() => {
     persistProfileJson(STORAGE_KEYS.categories, categories);
@@ -602,7 +603,29 @@ useEffect(() => {
 
   const removeTransaction = useCallback(
     (id: string) => {
+      const transaction = getTransactionById(id);
+      console.info(`[removeTransaction] Removing transaction: ${id}`);
+
       deleteTransaction(id);
+
+      try {
+        if (transaction) {
+          // Logic to revert balance if it's an allocation
+          const isAllocation =
+            !!transaction.allocationCategory ||
+            transaction.type === 'allocation' ||
+            (typeof transaction.description === 'string' &&
+              transaction.description.toLowerCase().includes('allocation ->'));
+
+          if (isAllocation) {
+            const balances = adjustCategoryBalanceService(transaction.category, transaction.amount);
+            setCategoryBalances(balances);
+          }
+        }
+      } catch (error) {
+        console.error('Error reverting allocation balance:', error);
+      }
+
       applyPreSavingsStateUpdate((current) => {
         if (!current.entries.some((entry) => entry.transactionId === id)) {
           return current;
