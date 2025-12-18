@@ -33,11 +33,7 @@ export const fetchProfileDocumentsForUser = async (
   userId: string
 ): Promise<ProfileDocumentRow[]> => {
   try {
-    const q = query(
-      collection(db, TABLE_NAME),
-      where('user_id', '==', userId),
-      orderBy('updated_at', 'asc')
-    );
+    const q = query(collection(db, TABLE_NAME), where('user_id', '==', userId));
 
     const querySnapshot = await getDocs(q);
     const results: ProfileDocumentRow[] = [];
@@ -45,29 +41,18 @@ export const fetchProfileDocumentsForUser = async (
       // We trust the data shape matches ProfileDocumentRow for now
       results.push(doc.data() as ProfileDocumentRow);
     });
+
+    // Sort in memory to handle mix of documents with/without updated_at
+    results.sort((a, b) => {
+      const tA = a.updated_at || '';
+      const tB = b.updated_at || '';
+      return tA.localeCompare(tB);
+    });
+
     return results;
   } catch (error) {
     console.error('[profile_documents] fetch_failed', error);
-    // Fallback: If index is missing for orderBy, try without orderBy and sort in memory
-    // (Firestore often requires an index for compound queries)
-    try {
-      const qRetry = query(collection(db, TABLE_NAME), where('user_id', '==', userId));
-      const snapshotRetry = await getDocs(qRetry);
-      const resultsRetry: ProfileDocumentRow[] = [];
-      snapshotRetry.forEach((doc) => {
-        resultsRetry.push(doc.data() as ProfileDocumentRow);
-      });
-      // Sort in memory
-      resultsRetry.sort((a, b) => {
-        const tA = a.updated_at || '';
-        const tB = b.updated_at || '';
-        return tA.localeCompare(tB);
-      });
-      return resultsRetry;
-    } catch (retryError) {
-      console.error('[profile_documents] fetch_retry_failed', retryError);
-      throw new Error('Failed to load profile documents');
-    }
+    throw new Error('Failed to load profile documents');
   }
 };
 
@@ -85,7 +70,9 @@ export const upsertProfileDocument = async (row: ProfileDocumentRow): Promise<vo
   const docId = createDocId(row.user_id, row.profile_id, row.storage_key);
   try {
     const cleanPayload = sanitizePayload(row.payload);
-    await setDoc(doc(db, TABLE_NAME, docId), { ...row, payload: cleanPayload }, { merge: true });
+    // We overwrite the entire document because we are syncing a snapshot of the state.
+    // Using { merge: true } would incorrectly merge Maps/Objects, preventing key deletion.
+    await setDoc(doc(db, TABLE_NAME, docId), { ...row, payload: cleanPayload });
   } catch (error: any) {
     console.error('[profile_documents] upsert_failed', error);
     throw new Error(error.message || 'Failed to persist profile document');

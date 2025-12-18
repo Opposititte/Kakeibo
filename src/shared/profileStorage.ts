@@ -24,7 +24,8 @@ const queueDocumentUpsert = (storageKey: string, value: unknown, profileId?: str
     user_id: scope.userId,
     profile_id: scope.profileId,
     storage_key: storageKey,
-    payload: value
+    payload: value,
+    updated_at: new Date().toISOString()
   }).catch((error) => {
     console.error('profile_document_upsert_failed', error);
   });
