@@ -7,7 +7,7 @@ import type { PreSavingsEntry } from '../types';
 
 export const PreSavingsPage = () => {
   const {
-    state: { settings, preSavingsFolders, preSavingsEntries },
+    state: { settings, preSavingsFolders, preSavingsEntries, categories },
     actions
   } = useAppState();
   const navigate = useNavigate();
@@ -36,6 +36,11 @@ export const PreSavingsPage = () => {
   const preSavingsTotal = useMemo(
     () => folderSummaries.reduce((acc, folder) => acc + folder.total, 0),
     [folderSummaries]
+  );
+
+  const expenseCategories = useMemo(
+    () => categories.filter((cat) => cat.type === 'expense' && cat.id !== 'expense_pre_savings'),
+    [categories]
   );
 
   const handleReserve = useCallback(
@@ -75,6 +80,13 @@ export const PreSavingsPage = () => {
     [actions]
   );
 
+  const handleUseEntry = useCallback(
+    (entry: PreSavingsEntry, categoryId: string) => {
+      actions.usePreSavings({ entryId: entry.id, categoryId });
+    },
+    [actions]
+  );
+
   return (
     <div className="space-y-5 pb-24">
       <header className="flex items-center justify-between">
@@ -97,11 +109,13 @@ export const PreSavingsPage = () => {
         locale={settings.locale}
         folders={folderSummaries}
         entriesByFolder={entriesByFolder}
+        expenseCategories={expenseCategories}
         onReserve={handleReserve}
         onCreateFolder={handleCreateFolder}
         onDeleteFolder={handleDeleteFolder}
         onEditEntry={handleEditEntry}
         onDeleteEntry={handleDeleteEntry}
+        onUseEntry={handleUseEntry}
       />
     </div>
   );

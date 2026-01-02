@@ -125,6 +125,7 @@ interface AppActions {
   createPreSavingsFolder: (name: string) => PreSavingsFolder;
   deletePreSavingsFolder: (folderId: string) => void;
   removePreSavingsEntry: (entryId: string) => void;
+  usePreSavings: (input: { entryId: string; categoryId: string }) => void;
 }
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -650,6 +651,39 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
     [applyPreSavingsStateUpdate]
   );
 
+  const usePreSavings = useCallback(
+    ({ entryId, categoryId }: { entryId: string; categoryId: string }) => {
+      const entry = preSavingsEntries.find((e) => e.id === entryId);
+      if (!entry) {
+        throw new Error('Pre-savings entry not found');
+      }
+
+      // Create new expense transaction with chosen category
+      const now = new Date();
+      const date = now.toISOString().slice(0, 10);
+      addTransaction({
+        amount: -Math.abs(entry.amount),
+        description: entry.note || 'Used from pre-savings',
+        category: categoryId,
+        date,
+        month: getMonthKey(now),
+        type: 'expense'
+      });
+
+      // Remove the original pre-savings entry and its linked transaction
+      if (entry.transactionId) {
+        deleteTransaction(entry.transactionId);
+      }
+      applyPreSavingsStateUpdate((current) => ({
+        folders: current.folders,
+        entries: current.entries.filter((e) => e.id !== entryId)
+      }));
+
+      refreshMonthlyBalance();
+    },
+    [applyPreSavingsStateUpdate, preSavingsEntries, refreshMonthlyBalance]
+  );
+
   const deletePreSavingsFolder = useCallback(
     (folderId: string) => {
       const folder = preSavingsFolders.find((item) => item.id === folderId);
@@ -761,6 +795,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
       createPreSavingsFolder,
       deletePreSavingsFolder,
       removePreSavingsEntry,
+      usePreSavings,
       editTransaction,
       removeTransaction,
       selectMonth,
@@ -782,6 +817,7 @@ export const AppStateProvider = ({ children }: { children: ReactNode }) => {
       createPreSavingsFolder,
       deletePreSavingsFolder,
       removePreSavingsEntry,
+      usePreSavings,
       editTransaction,
       removeTransaction,
       selectMonth,

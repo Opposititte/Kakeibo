@@ -44,7 +44,7 @@ const getTransactionMonth = (transaction: Transaction): string =>
 
 const calculateCarryOver = (month: string, transactions: Transaction[]): number =>
   transactions
-    .filter((transaction) => getTransactionMonth(transaction) < month)
+    .filter((transaction) => getTransactionMonth(transaction) < month && transaction.type !== 'allocation')
     .reduce((acc, transaction) => acc + transaction.amount, 0);
 
 export const calculateMonthlyBalance = (

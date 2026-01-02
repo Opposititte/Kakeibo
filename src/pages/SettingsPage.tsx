@@ -121,7 +121,7 @@ export const SettingsPage = () => {
   };
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6 pb-32">
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
@@ -189,14 +189,12 @@ export const SettingsPage = () => {
             <Switch
               checked={autoEnableAllocations}
               onChange={setAutoEnableAllocations}
-              className={`relative inline-flex h-6 w-12 items-center rounded-full transition ${
-                autoEnableAllocations ? 'bg-brand-primary' : 'bg-slate-700'
-              }`}
+              className={`relative inline-flex h-6 w-12 items-center rounded-full transition ${autoEnableAllocations ? 'bg-brand-primary' : 'bg-slate-700'
+                }`}
             >
               <span
-                className={`inline-block h-5 w-5 transform rounded-full bg-white transition ${
-                  autoEnableAllocations ? 'translate-x-6' : 'translate-x-1'
-                }`}
+                className={`inline-block h-5 w-5 transform rounded-full bg-white transition ${autoEnableAllocations ? 'translate-x-6' : 'translate-x-1'
+                  }`}
               />
             </Switch>
           </div>
@@ -219,9 +217,8 @@ export const SettingsPage = () => {
             </button>
           </header>
           <p
-            className={`text-xs ${
-              allocationTotal > 100 ? 'text-rose-400' : 'text-slate-400'
-            }`}
+            className={`text-xs ${allocationTotal > 100 ? 'text-rose-400' : 'text-slate-400'
+              }`}
           >
             Total allocation: {allocationTotal}% (max 100%)
           </p>

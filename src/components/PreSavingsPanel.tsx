@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 
 import { formatAmountInput, formatCurrency, parseNumericInput } from '../utils';
-import type { PreSavingsEntry, PreSavingsFolder } from '../types';
+import type { Category, PreSavingsEntry, PreSavingsFolder } from '../types';
 
 type FolderSummary = {
   id: string;
@@ -15,11 +15,13 @@ type PreSavingsPanelProps = {
   locale: string;
   folders: FolderSummary[];
   entriesByFolder: Record<string, PreSavingsEntry[]>;
+  expenseCategories: Category[];
   onReserve: (input: { folderId: string; amount: number; note?: string }) => Promise<void> | void;
   onCreateFolder: (name: string) => Promise<PreSavingsFolder> | PreSavingsFolder;
   onDeleteFolder: (folderId: string) => Promise<void> | void;
   onEditEntry?: (entry: PreSavingsEntry) => void;
   onDeleteEntry?: (entry: PreSavingsEntry) => void;
+  onUseEntry?: (entry: PreSavingsEntry, categoryId: string) => void;
 };
 
 export const PreSavingsPanel = ({
@@ -28,11 +30,13 @@ export const PreSavingsPanel = ({
   locale,
   folders,
   entriesByFolder,
+  expenseCategories,
   onReserve,
   onCreateFolder,
   onDeleteFolder,
   onEditEntry,
-  onDeleteEntry
+  onDeleteEntry,
+  onUseEntry
 }: PreSavingsPanelProps) => {
   const [amountInput, setAmountInput] = useState('');
   const [note, setNote] = useState('');
@@ -43,6 +47,7 @@ export const PreSavingsPanel = ({
   const [newFolderName, setNewFolderName] = useState('');
   const [folderError, setFolderError] = useState<string | null>(null);
   const [creatingFolder, setCreatingFolder] = useState(false);
+  const [useEntryId, setUseEntryId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!folders.length) {
@@ -244,11 +249,10 @@ export const PreSavingsPanel = ({
           {folders.map((folder) => (
             <div
               key={folder.id}
-              className={`cursor-pointer rounded-2xl border px-4 py-3 ${
-                selectedFolderId === folder.id
+              className={`cursor-pointer rounded-2xl border px-4 py-3 ${selectedFolderId === folder.id
                   ? 'border-brand-primary bg-brand-primary/10'
                   : 'border-white/20 bg-slate-900/70 hover:border-slate-400'
-              }`}
+                }`}
               onClick={() => setSelectedFolderId(folder.id)}
             >
               <p className="text-sm font-semibold text-slate-200">{folder.name}</p>
@@ -294,6 +298,34 @@ export const PreSavingsPanel = ({
                     </p>
                   </div>
                   <div className="flex flex-col gap-1 text-xs">
+                    {useEntryId === entry.id ? (
+                      <select
+                        autoFocus
+                        className="rounded-lg border border-emerald-500 bg-slate-800 px-2 py-1 text-xs text-slate-100 focus:outline-none"
+                        onChange={(e) => {
+                          if (e.target.value) {
+                            onUseEntry?.(entry, e.target.value);
+                            setUseEntryId(null);
+                          }
+                        }}
+                        onBlur={() => setUseEntryId(null)}
+                      >
+                        <option value="">Select category</option>
+                        {expenseCategories.map((cat) => (
+                          <option key={cat.id} value={cat.id}>
+                            {cat.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setUseEntryId(entry.id)}
+                        className="rounded-full border border-emerald-500 px-2 py-1 uppercase tracking-wider text-emerald-300 hover:bg-emerald-500/10"
+                      >
+                        Use
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onEditEntry?.(entry)}

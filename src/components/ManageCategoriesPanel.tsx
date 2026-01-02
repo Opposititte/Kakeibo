@@ -83,8 +83,8 @@ export const ManageCategoriesPanel = ({
   const sortedCategories = [...categories].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/70 px-4 py-6">
-      <div className="w-full max-w-2xl rounded-3xl bg-slate-900 p-6 shadow-xl max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-[60] overflow-y-auto bg-slate-950/70 px-4 py-4">
+      <div className="mx-auto w-full max-w-2xl rounded-3xl bg-slate-900 p-6 shadow-xl">
         <header className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-100">Manage categories</h2>
           <button
@@ -199,6 +199,7 @@ export const ManageCategoriesPanel = ({
         {errors && (
           <p className="mt-3 rounded-2xl bg-rose-500/10 px-4 py-3 text-xs text-rose-300">{errors}</p>
         )}
+        <div className="h-32" />
       </div>
     </div>
   );
