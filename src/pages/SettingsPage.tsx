@@ -1,3 +1,4 @@
+import { FutariExport } from '../components/FutariExport';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Switch } from '@headlessui/react';
 import { useNavigate } from 'react-router-dom';
@@ -122,6 +123,7 @@ export const SettingsPage = () => {
 
   return (
     <div className="space-y-6 pb-32">
+      <FutariExport />
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
